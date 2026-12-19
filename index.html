@@ -24,8 +24,9 @@ input,select{font:inherit;background:var(--bg);color:var(--fg);border:1px solid 
 .mut{color:var(--mut)}.seg{display:flex;gap:6px}.seg button{flex:1}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}.cal button{padding:8px 0;background:none;color:var(--fg)}.cal .on{background:var(--acc);color:#fff}
 summary{padding:6px 0}
+.rt{position:fixed;left:14px;right:14px;top:calc(8px + env(safe-area-inset-top));background:var(--acc);color:#fff;border-radius:12px;padding:8px 12px;align-items:center;gap:8px;z-index:9}.rt b{flex:1;font-size:22px}.rt button{background:#ffffff33;color:#fff;padding:6px 10px}
 </style></head><body>
-<div id="app"></div>
+<div id="app"></div><div id="rt" class="rt" style="display:none"></div>
 <div class="nav">
 <button data-t="w" onclick="tab='w';R()">Workout</button>
 <button data-t="c" onclick="tab='c';R()">Calendar</button>
@@ -44,7 +45,8 @@ Back:['Deadlift','Barbell Row','Pull Up','Lat Pulldown','Seated Cable Row'],
 Legs:['Barbell Squat','Front Squat','Leg Press','Romanian Deadlift','Leg Extension','Leg Curl','Standing Calf Raise'],
 Abs:['Crunch','Hanging Leg Raise','Plank']}};
 const put=()=>localStorage.liftlog=JSON.stringify(S);
-let tab='w',day=iso(new Date()),ex=null,pick=0,sub='t',met='m',sel=null,w='',r='',pr=0,mon=new Date();
+S.rest??=90;S.routines??=[];
+let rg=3,te=0,tab='w',day=iso(new Date()),ex=null,pick=0,sub='t',met='m',sel=null,w='',r='',pr=0,mon=new Date();
 
 function PR(e){const best={},ids=new Set();
  S.sets.filter(s=>s.ex==e).sort((a,b)=>a.d.localeCompare(b.d)||a.t-b.t).forEach(s=>{
@@ -52,7 +54,7 @@ function PR(e){const best={},ids=new Set();
 const catOf=e=>Object.keys(S.cats).find(c=>S.cats[c].includes(e))||'';
 
 function R(){
- $('#app').innerHTML=pick?pk():ex!==null?xv():tab=='w'?wk():tab=='c'?cl():st();
+ $('#app').innerHTML=pick==2?rtv():pick?pk():ex!==null?xv():tab=='w'?wk():tab=='c'?cl():st();
  $('.nav').style.display=pick||ex!==null?'none':'flex';
  document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==tab))}
 function go(n){const d=D(day);d.setDate(d.getDate()+n);day=iso(d);R()}
@@ -60,7 +62,7 @@ function go(n){const d=D(day);d.setDate(d.getDate()+n);day=iso(d);R()}
 function wk(){
  const g={};S.sets.filter(s=>s.d==day).sort((a,b)=>a.t-b.t).forEach(s=>(g[s.ex]=g[s.ex]||[]).push(s));
  const names=Object.keys(g);
- return `<div class=hd><button onclick="go(-1)">‹</button><input type=date value="${day}" onchange="day=this.value||day;R()" style="text-align:center"><button onclick="go(1)">›</button></div>`
+ return `<div class=hd><button onclick="go(-1)">‹</button><input type=date value="${day}" onchange="day=this.value||day;R()" style="text-align:center"><button onclick="go(1)">›</button></div><button style="margin-top:10px;width:100%" onclick="pick=2;R()">Routines</button>`
  +(names.map(e=>{const p=PR(e);return `<div class=card onclick="op(U('${A(e)}'))"><b>${esc(e)}</b> <span class=mut>${esc(catOf(e))}</span>`
   +g[e].map((s,i)=>`<div class=row><span class=mut>${i+1}</span><span>${f(s.w)} ${S.unit} × ${s.r}</span><span>${p.has(s.id)?'🏆':''}</span></div>`).join('')+'</div>'}).join('')
  ||'<p class=mut style="text-align:center;margin-top:60px">No workout logged.<br>Tap + to add an exercise.</p>')
@@ -78,7 +80,7 @@ function op(e){ex=e;pick=0;sub='t';sel=null;pr=0;
 
 function xv(){const T={t:tr,h:hs,g:gr}[sub]();
  return `<div class=hd><button onclick="ex=null;R()">‹ Back</button><b>${esc(ex)}</b><span></span></div>
- <div class=seg style="margin:10px 0">${[['t','Track'],['h','History'],['g','Graph']].map(([k,l])=>`<button class="${sub==k?'on':''}" onclick="sub='${k}';R()">${l}</button>`).join('')}</div>`+T}
+ <div class=seg style="margin:10px 0">${[['t','Track'],['h','History'],['g','Graph']].map(([k,l])=>`<button class="${sub==k?'on':''}" onclick="sub='${k}';R()">${l}</button>`).join('')}</div>`+(sub=='g'?`<div class=seg style="margin-bottom:10px">${[[1,'1M'],[3,'3M'],[6,'6M'],[12,'1Y'],[0,'All']].map(([k,l])=>`<button class="${rg==k?'on':''}" onclick="rg=${k};R()">${l}</button>`).join('')}</div>`:'')+T}
 
 function tr(){
  const l=S.sets.filter(s=>s.ex==ex&&s.d==day).sort((a,b)=>a.t-b.t),p=PR(ex);
@@ -93,7 +95,7 @@ function cr(){sel=null;w='';r='';pr=0;R()}
 function dl(){S.sets=S.sets.filter(s=>s.id!=sel);sel=null;put();R()}
 function sv(){const a=parseFloat(w.replace(',','.')),b=parseInt(r);if(!(a>=0)||!(b>=1))return;pr=0;
  if(sel){const s=S.sets.find(s=>s.id==sel);s.w=a;s.r=b;sel=null}
- else{const s={id:Date.now()+Math.random().toString(36).slice(2,5),d:day,ex,w:a,r:b,t:Date.now()};S.sets.push(s);pr=PR(ex).has(s.id)?1:0}
+ else{const s={id:Date.now()+Math.random().toString(36).slice(2,5),d:day,ex,w:a,r:b,t:Date.now()};S.sets.push(s);pr=PR(ex).has(s.id)?1:0;rest()}
  put();R()}
 
 function hs(){const p=PR(ex),m={};S.sets.filter(s=>s.ex==ex).forEach(s=>(m[s.d]=m[s.d]||[]).push(s));
@@ -102,7 +104,7 @@ function hs(){const p=PR(ex),m={};S.sets.filter(s=>s.ex==ex).forEach(s=>(m[s.d]=
   +m[d].sort((a,b)=>a.t-b.t).map(s=>`<div class=row><span>${f(s.w)} ${S.unit} × ${s.r}</span><span></span><span>${p.has(s.id)?'🏆':''}</span></div>`).join('')+'</div>').join('')}
 
 function gr(){const m={};
- S.sets.filter(s=>s.ex==ex).forEach(s=>{const v=met=='m'?s.w:met=='e'?(s.r<2?s.w:s.w*(1+s.r/30)):s.w*s.r;m[s.d]=met=='v'?(m[s.d]||0)+v:Math.max(m[s.d]||0,v)});
+ const cut=rg?iso(new Date(Date.now()-rg*30.4*864e5)):'';S.sets.filter(s=>s.ex==ex&&s.d>=cut).forEach(s=>{const v=met=='m'?s.w:met=='e'?(s.r<2?s.w:s.w*(1+s.r/30)):s.w*s.r;m[s.d]=met=='v'?(m[s.d]||0)+v:Math.max(m[s.d]||0,v)});
  const ks=Object.keys(m).sort(),seg=`<div class=seg>${[['m','Max weight'],['e','Est. 1RM'],['v','Volume']].map(([k,l])=>`<button class="${met==k?'on':''}" onclick="met='${k}';R()">${l}</button>`).join('')}</div>`;
  if(!ks.length)return seg+'<p class=mut>No data yet.</p>';
  const vs=ks.map(k=>m[k]),lo=Math.min(...vs),hi=Math.max(...vs),W=340,H=200,P=26;
@@ -117,13 +119,32 @@ function cl(){const y=mon.getFullYear(),m=mon.getMonth(),off=(new Date(y,m,1).ge
  return `<div class=hd><button onclick="mon=new Date(${y},${m-1},1);R()">‹</button><b>${mon.toLocaleDateString(undefined,{month:'long',year:'numeric'})}</b><button onclick="mon=new Date(${y},${m+1},1);R()">›</button></div><div class=cal style="margin-top:14px">${c}</div>`}
 
 function st(){const o=(a,v)=>a.map(x=>`<option ${x==v?'selected':''}>${x}</option>`).join('');
- return `<h2>Settings</h2><div class=card>Weight unit<select onchange="S.unit=this.value;put();R()">${o(['kg','lb'],S.unit)}</select><br><br>Weight step<select onchange="S.step=+this.value;put()">${o([0.5,1,1.25,2.5,5,10],S.step)}</select></div>
+ return `<h2>Settings</h2><div class=card>Weight unit<select onchange="S.unit=this.value;put();R()">${o(['kg','lb'],S.unit)}</select><br><br>Weight step<select onchange="S.step=+this.value;put()">${o([0.5,1,1.25,2.5,5,10],S.step)}</select><br><br>Rest timer (seconds, 0 = off)<select onchange="S.rest=+this.value;put()">${o([0,30,60,90,120,180,240,300],S.rest)}</select></div>
  <div class=card><div class=seg><button onclick="exp()">Export CSV</button><button onclick="$('#fi').click()">Import CSV</button></div>
- <input id=fi type=file accept=".csv,text/csv,text/plain" hidden onchange="imp(this.files[0])"><p class=mut>${S.sets.length} sets logged. Export a backup now and then — data lives only in this browser.</p></div>`}
+ <input id=fi type=file accept=".csv,text/csv,text/plain" hidden onchange="imp(this.files[0])"><p class=mut>${S.sets.length} sets logged. Export a backup now and then — data lives only in this browser.${S.lx?' Last export: '+S.lx+'.':' You have not exported yet.'}</p></div><div class=card><b>Automatic backups</b><p class=mut>A snapshot is saved inside the app once a day (last 7 kept). It protects against mistakes such as a bad import, not against the browser clearing its storage, so still export a CSV to Files/iCloud regularly.</p>${Object.keys(localStorage).filter(x=>x.startsWith('liftlog_bk_')).sort().reverse().map(k=>`<div class=row><span>${k.slice(11)}</span><span></span><button onclick="rst('${k}')">Restore</button></div>`).join('')}</div>`}
 
-function exp(){const q=s=>/[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;
- const csv='Date,Exercise,Category,Weight ('+S.unit+'),Reps,Distance,Distance Unit,Time\n'
- +[...S.sets].sort((a,b)=>a.d.localeCompare(b.d)||a.t-b.t).map(s=>[s.d,q(s.ex),q(catOf(s.ex)),s.w,s.r,'','',''].join(',')).join('\n')+'\n';
+function rtv(){const l=S.sets.filter(s=>s.d==day);
+ return `<div class=hd><button onclick="pick=0;R()">‹ Back</button><b>Routines</b><span></span></div>`
+ +(l.length?`<button class=pri style="width:100%;margin-top:10px" onclick="rsave()">Save this day as a routine</button>`:'')
+ +(S.routines.map((q,i)=>`<div class=card><b>${esc(q.name)}</b><div class=mut>${q.items.map(x=>esc(x.ex)+' ×'+x.sets.length).join(', ')}</div><div class=seg style="margin-top:8px"><button class=pri onclick="rapp(${i})">Add to ${day}</button><button onclick="rdel(${i})">Delete</button></div></div>`).join('')||'<p class=mut>No routines yet. Log a workout, then save it here.</p>')}
+function rsave(){const n=(prompt('Routine name')||'').trim();if(!n)return;const g={};
+ S.sets.filter(s=>s.d==day).sort((a,b)=>a.t-b.t).forEach(s=>(g[s.ex]=g[s.ex]||[]).push({w:s.w,r:s.r}));
+ S.routines.push({name:n,items:Object.keys(g).map(e=>({ex:e,sets:g[e]}))});put();R()}
+function rapp(i){let n=0;S.routines[i].items.forEach(x=>x.sets.forEach(s=>S.sets.push({id:Date.now()+Math.random().toString(36).slice(2,5)+n,d:day,ex:x.ex,w:s.w,r:s.r,t:Date.now()+n++})));put();pick=0;tab='w';R()}
+function rdel(i){if(confirm('Delete this routine?')){S.routines.splice(i,1);put();R()}}
+let au;function beep(){try{const o=au.createOscillator();o.connect(au.destination);o.frequency.value=880;o.start();o.stop(au.currentTime+.4)}catch(e){}}
+function rest(){if(!S.rest)return;try{au=au||new AudioContext();au.resume()}catch(e){}te=Date.now()+S.rest*1e3;tick()}
+function tick(){const e=$('#rt'),l=Math.ceil((te-Date.now())/1e3);
+ if(!te||l<=0){const fin=te&&l<=0;te=0;e.style.display='none';e.dataset.on='';if(fin){beep();navigator.vibrate&&navigator.vibrate(300)}return}
+ if(!e.dataset.on){e.dataset.on=1;e.style.display='flex';e.innerHTML='Rest <b></b><button onclick="te+=15e3;tick()">+15s</button><button onclick="te=0;tick()">Skip</button>'}
+ e.querySelector('b').textContent=Math.floor(l/60)+':'+String(l%60).padStart(2,'0')}
+setInterval(()=>te&&tick(),500);
+function bk(){const k='liftlog_bk_'+iso(new Date());if(!localStorage[k]&&S.sets.length){localStorage[k]=JSON.stringify(S);
+ Object.keys(localStorage).filter(x=>x.startsWith('liftlog_bk_')).sort().slice(0,-7).forEach(x=>localStorage.removeItem(x))}}
+function rst(k){if(confirm('Restore the backup from '+k.slice(11)+'? Current data will be replaced.')){S=JSON.parse(localStorage[k]);S.rest??=90;S.routines??=[];put();R()}}
+function exp(){S.lx=iso(new Date());put();const q=s=>/[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;
+ const csv='Date,Exercise,Category,Weight ('+(S.unit=='kg'?'kgs':'lbs')+'),Reps,Distance,Distance Unit,Time,Comment\n'
+ +[...S.sets].sort((a,b)=>a.d.localeCompare(b.d)||a.t-b.t).map(s=>[s.d,q(s.ex),q(catOf(s.ex)),s.w,s.r,'','','',''].join(',')).join('\n')+'\n';
  const file=new File([csv],'liftlog.csv',{type:'text/csv'});
  if(navigator.canShare&&navigator.canShare({files:[file]}))navigator.share({files:[file]}).catch(()=>{});
  else{const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download='liftlog.csv';a.click()}}
@@ -139,14 +160,17 @@ function imp(file){if(!file)return;file.text().then(t=>{
  const rows=csv(t.replace(/^\uFEFF/,'')),h=(rows.shift()||[]).map(x=>x.trim().toLowerCase()),ix=p=>h.findIndex(x=>x.startsWith(p));
  const di=ix('date'),ei=ix('exercise'),ci=ix('category'),wi=ix('weight'),ri=ix('reps');
  if([di,ei,wi,ri].includes(-1))return alert('Could not find Date, Exercise, Weight and Reps columns.');
- let n=0;rows.forEach(x=>{const rp=parseFloat(x[ri]),e=(x[ei]||'').trim();
+ if(/lb/.test(h[wi]))S.unit='lb';else if(/kg/.test(h[wi]))S.unit='kg';
+ const have={};S.sets.forEach(s=>{const k=s.d+'|'+s.ex+'|'+s.w+'|'+s.r;have[k]=(have[k]||0)+1});let n=0;rows.forEach(x=>{const rp=parseFloat(x[ri]),e=(x[ei]||'').trim();
   if(!/^\d{4}-\d{2}-\d{2}$/.test(x[di]||'')||!(rp>=1)||!e)return;
+  const k=x[di]+'|'+e+'|'+(parseFloat(x[wi])||0)+'|'+Math.round(rp);if(have[k]>0){have[k]--;return}
   if(!catOf(e)){const c=(ci>=0&&x[ci]||'Imported').trim();(S.cats[c]=S.cats[c]||[]).push(e)}
   S.sets.push({id:Date.now()+Math.random().toString(36).slice(2,6)+n,d:x[di],ex:e,w:parseFloat(x[wi])||0,r:Math.round(rp),t:Date.parse(x[di])+n});n++});
- put();alert('Imported '+n+' sets.');R()})}
+ put();alert('Imported '+n+' sets (rows without reps, e.g. cardio, and duplicates are skipped).');R()})}
 
 let X0;addEventListener('touchstart',e=>X0=e.touches[0].clientX);
 addEventListener('touchend',e=>{const d=e.changedTouches[0].clientX-X0;if(tab=='w'&&ex===null&&!pick&&Math.abs(d)>90)go(d<0?1:-1)});
+bk();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 R();
 </script></body></html>
