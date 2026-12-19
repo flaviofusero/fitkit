@@ -30,6 +30,13 @@ summary{padding:6px 0}
 .nav button{line-height:1.2}.cat{width:130px}.cat2{width:100px}details .row{align-items:center}.excat{display:inline-grid;place-items:center;width:36px;height:36px;margin-right:8px;border-radius:10px;background:color-mix(in srgb,var(--acc) 16%,var(--bg));vertical-align:middle}.excat svg{width:32px;height:32px;display:block}.exname{display:inline-flex;align-items:center;gap:2px}.graph-wrap{background:var(--input);border:1px solid var(--line);border-radius:14px;padding:10px;margin-top:10px}.graph-legend{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--mut)}.graph-svg{display:block;width:100%;height:auto;overflow:visible}.graph-svg text{font-family:inherit}.graph-point{cursor:help}
 textarea{font:inherit;background:var(--bg);color:var(--fg);border:1px solid var(--mut);border-radius:8px;padding:8px;width:100%;margin:6px 0}
 .hdl{touch-action:none;display:inline-block;padding:4px 12px;font-size:20px;color:var(--mut)}
+@keyframes hop{0%,100%{transform:translateY(0)}40%{transform:translateY(-14px) rotate(-8deg)}}.hop{animation:hop .5s}
+@keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}.cf{position:fixed;top:-24px;z-index:30;pointer-events:none;animation:fall 1.8s linear forwards}
+.st button{position:relative;overflow:visible}
+.st button:first-child::before,.st button:last-child::before{content:"";position:absolute;top:50%;width:11px;height:2px;background:var(--mut);box-shadow:0 6px 0 var(--mut),0 -6px 0 var(--mut)}
+.st button:first-child::before{left:-9px}.st button:last-child::before{right:-9px}.st{padding:0 10px}
+:root[data-t=pink]{--bg:#fff6f9;--card:#fde7ef;--acc:#d6336c;--mut:#9a7a86}
+@media(prefers-color-scheme:dark){:root[data-t=pink]{--bg:#1a1015;--fg:#f6e8ee;--card:#2a1822;--acc:#ff7aa8;--mut:#b99aa7}}
 </style></head><body>
 <div id="app"></div><div id="rt" class="rt" style="display:none"></div>
 <div class="nav">
@@ -40,9 +47,31 @@ textarea{font:inherit;background:var(--bg);color:var(--fg);border:1px solid var(
 </div>
 <script>
 const D=s=>new Date(s+'T00:00'),f=n=>+(+n).toFixed(2),A=s=>encodeURIComponent(s).replace(/'/g,'%27'),U=decodeURIComponent,$=s=>document.querySelector(s);
-const CAT=`<svg class=cat viewBox="0 0 120 110" stroke="#3c2a28" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M28 44 26 12 52 28Z M92 44 94 12 68 28Z" fill="#f2a65a"/><path d="M32 38 31 21 44 29Z M88 38 89 21 76 29Z" fill="#f4b6b6" stroke="none"/><ellipse cx="60" cy="54" rx="35" ry="29" fill="#f2a65a"/><circle cx="46" cy="50" r="4" fill="#3c2a28"/><circle cx="74" cy="50" r="4" fill="#3c2a28"/><path d="M55 60h10l-5 6Z" fill="#f4a0a8"/><path d="M60 66q-5 6-10 2M60 66q5 6 10 2" fill="none"/><path d="M8 58l22 3M8 70l22-4M112 58l-22 3M112 70l-22-4" fill="none" stroke-width="2"/><path d="M12 98H108" fill="none" stroke-width="5"/><rect x="14" y="84" width="9" height="28" rx="3" fill="#555"/><rect x="97" y="84" width="9" height="28" rx="3" fill="#555"/><ellipse cx="44" cy="92" rx="9" ry="7" fill="#f2a65a"/><ellipse cx="76" cy="92" rx="9" ry="7" fill="#f2a65a"/></svg>`;
+let CAT=`<svg class=cat viewBox="0 0 120 110" stroke="#3c2a28" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M28 44 26 12 52 28Z M92 44 94 12 68 28Z" fill="#f2a65a"/><path d="M32 38 31 21 44 29Z M88 38 89 21 76 29Z" fill="#f4b6b6" stroke="none"/><ellipse cx="60" cy="54" rx="35" ry="29" fill="#f2a65a"/><circle cx="46" cy="50" r="4" fill="#3c2a28"/><circle cx="74" cy="50" r="4" fill="#3c2a28"/><path d="M55 60h10l-5 6Z" fill="#f4a0a8"/><path d="M60 66q-5 6-10 2M60 66q5 6 10 2" fill="none"/><path d="M8 58l22 3M8 70l22-4M112 58l-22 3M112 70l-22-4" fill="none" stroke-width="2"/><path d="M12 98H108" fill="none" stroke-width="5"/><rect x="14" y="84" width="9" height="28" rx="3" fill="#555"/><rect x="97" y="84" width="9" height="28" rx="3" fill="#555"/><ellipse cx="44" cy="92" rx="9" ry="7" fill="#f2a65a"/><ellipse cx="76" cy="92" rx="9" ry="7" fill="#f2a65a"/></svg>`;
 const PAW=`<svg viewBox="0 0 24 24" width="18" height="18" fill="#f2a65a" stroke="#3c2a28" stroke-width="1" style="vertical-align:middle"><ellipse cx="12" cy="16" rx="5" ry="4"/><circle cx="5.5" cy="10.5" r="2"/><circle cx="9.5" cy="6.5" r="2"/><circle cx="14.5" cy="6.5" r="2"/><circle cx="18.5" cy="10.5" r="2"/></svg>`;
-const CAT2=`<svg class=cat2 viewBox="0 0 120 70" stroke="#3c2a28" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="68" cy="50" rx="42" ry="18" fill="#f2a65a"/><path d="M108 48q10-6 6-18" fill="none"/><circle cx="30" cy="46" r="18" fill="#f2a65a"/><path d="M15 36 14 20 27 29Z M45 36 46 20 33 29Z" fill="#f2a65a"/><path d="M21 46q3 3 6 0M33 46q3 3 6 0" fill="none" stroke-width="2.5"/><text x="70" y="24" font-size="13" fill="#8a7f78" stroke="none">z z z</text></svg>`;
+let CAT2=`<svg class=cat2 viewBox="0 0 120 70" stroke="#3c2a28" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="68" cy="50" rx="42" ry="18" fill="#f2a65a"/><path d="M108 48q10-6 6-18" fill="none"/><circle cx="30" cy="46" r="18" fill="#f2a65a"/><path d="M15 36 14 20 27 29Z M45 36 46 20 33 29Z" fill="#f2a65a"/><path d="M21 46q3 3 6 0M33 46q3 3 6 0" fill="none" stroke-width="2.5"/><text x="70" y="24" font-size="13" fill="#8a7f78" stroke="none">z z z</text></svg>`;
+const CAT2_0=CAT2,K=()=>S.cat||{name:'Whiskers',coat:'#f2a65a',acc:''};
+const QS=['Mochi says: one more rep, then a nap.','Biscuit says: stretch like a cat.','Pixel says: hydrate, then knead the mat.','Tofu says: heavy paws, soft landings.','Miso says: consistency beats chaos zoomies.','Pumpkin says: warm up before you pounce.','Noodle says: rest days are cat-approved.','Ziggy says: today is a good day to lift.'];
+const seasonHat=()=>{const m=new Date().getMonth();return m==11?'santa':m==9?'witch':''};
+const wk0=()=>{const t=new Date(),a=iso(new Date(t.getFullYear(),t.getMonth(),t.getDate()-(t.getDay()+6)%7));return new Set(S.sets.filter(s=>s.d>=a).map(s=>s.d)).size};
+const treats=()=>{let n=new Set(S.sets.map(s=>s.d)).size;[...new Set(S.sets.map(s=>s.ex))].forEach(e=>n+=PR(e).size);return n};
+const paws=n=>n?'<div style="margin-top:4px">'+PAW.replace('width="18" height="18"','width="13" height="13"').repeat(n)+'</div>':'';
+function streak(){const wk=d=>{const t=D(d);t.setDate(t.getDate()-(t.getDay()+6)%7);return iso(t)},ws=new Set(S.sets.map(x=>wk(x.d)));let t=D(wk(iso(new Date()))),n=0;
+ if(!ws.has(iso(t)))t.setDate(t.getDate()-7);while(ws.has(iso(t))){n++;t.setDate(t.getDate()-7)}return n}
+function catSvg(m){const k=K(),c=k.coat,h=seasonHat(),a=k.acc;
+ const eyes=m=='happy'?'<path d="M41 52q5-7 10 0M69 52q5-7 10 0" fill="none"/>':m=='cool'||a=='glasses'?'<path d="M36 46h48v7q-12 9-24 0-12 9-24 0Z" fill="#222"/>':'<circle cx="46" cy="50" r="4" fill="#3c2a28"/><circle cx="74" cy="50" r="4" fill="#3c2a28"/>';
+ const top=h=='santa'?'<path d="M34 32Q58-6 86 32Z" fill="#d62828"/><rect x="31" y="28" width="58" height="8" rx="4" fill="#fff"/><circle cx="86" cy="2" r="6" fill="#fff"/>':h=='witch'?'<path d="M40 30h40L66-8Z" fill="#3a2f55"/><rect x="30" y="27" width="60" height="7" rx="3" fill="#3a2f55"/>':a=='crown'?'<path d="M42 30l3-14 8 8 7-12 7 12 8-8 3 14Z" fill="#ffd24a"/>':'';
+ return `<svg class=cat viewBox="0 -14 120 124" stroke="#3c2a28" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M28 44 26 12 52 28Z M92 44 94 12 68 28Z" fill="${c}"/><path d="M32 38 31 21 44 29Z M88 38 89 21 76 29Z" fill="#f4b6b6" stroke="none"/><ellipse cx="60" cy="54" rx="35" ry="29" fill="${c}"/>${eyes}<path d="M55 60h10l-5 6Z" fill="#f4a0a8"/><path d="M60 66q-5 6-10 2M60 66q5 6 10 2" fill="none"/><path d="M8 58l22 3M8 70l22-4M112 58l-22 3M112 70l-22-4" fill="none" stroke-width="2"/>${a=='bow'?'<path d="M60 84l-10-6v12ZM60 84l10-6v12Z" fill="#e5484d"/>':''}${top}<path d="M12 98H108" fill="none" stroke-width="5"/><rect x="14" y="84" width="9" height="28" rx="3" fill="#555"/><rect x="97" y="84" width="9" height="28" rx="3" fill="#555"/><ellipse cx="44" cy="92" rx="9" ry="7" fill="${c}"/><ellipse cx="76" cy="92" rx="9" ry="7" fill="${c}"/></svg>`}
+function skin(){const n=wk0();CAT=catSvg(n>2?'cool':n>1?'happy':'normal');CAT2=CAT2_0.replaceAll('#f2a65a',K().coat)}
+function homeCard(){const k=K(),n=wk0();
+ return `<div class=card style="display:flex;gap:10px;align-items:center"><div style="width:84px;flex:none">${(n?CAT:CAT2).replace('<svg','<svg style="width:84px"')}</div><div><b>${esc(k.name)}</b><div class=mut style="font-size:13px">${treats()} treats · ${streak()}-week streak</div><div style="font-size:13px;margin-top:4px"><span class=mut>Cat of the day:</span> ${QS[Math.floor(Date.now()/864e5)%QS.length]}</div>${n?'':'<div class=mut style="font-size:13px">No workout yet this week. '+esc(k.name)+' is napping.</div>'}</div></div>`}
+function confetti(){for(let i=0;i<18;i++){const e=document.createElement('div');e.className='cf';e.style.left=Math.random()*95+'vw';e.style.animationDelay=Math.random()*.5+'s';e.innerHTML=PAW;document.body.append(e);setTimeout(()=>e.remove(),2600)}}
+function rcard(){const k=K(),W=420,H=250,L=['',''];RC.c.split(' ').forEach(w=>{const i=(L[0]+' '+w).length>44?1:0;L[i]+=(L[i]?' ':'')+w});
+ const sv=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><rect width="${W}" height="${H}" rx="18" fill="#fff6ec"/>${(RC.n?CAT:CAT2).replace('<svg','<svg x="14" y="50" width="120" height="110"')}<g font-family="-apple-system,Helvetica,Arial" fill="#3c2a28"><text x="20" y="34" font-size="20" font-weight="700">${esc(k.name)}'s week</text><text x="160" y="80" font-size="16">Sessions: ${RC.n}</text><text x="160" y="106" font-size="16">Sets: ${RC.sets}</text><text x="160" y="132" font-size="16">Volume: ${Math.round(RC.v)} ${S.unit}</text><text x="160" y="158" font-size="16">Purrsonal records: ${RC.prs}</text><text x="20" y="196" font-size="14">${esc(L[0])}</text><text x="20" y="216" font-size="14">${esc(L[1])}</text></g></svg>`;
+ const im=new Image(),cv=document.createElement('canvas');cv.width=W*2;cv.height=H*2;
+ im.onload=()=>{const x=cv.getContext('2d');x.scale(2,2);x.drawImage(im,0,0);cv.toBlob(b=>{const f=new File([b],'week.png',{type:'image/png'});
+  if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f]}).catch(()=>{});else{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download='week.png';a.click()}})};
+ im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(sv)}
 const nap=t=>'<div class=mut style="text-align:center;margin-top:30px">'+CAT2+'<p>'+t+'</p></div>';
 const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&','<':'<','>':'>','"':'"'}[c]));
 const iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
@@ -55,8 +84,8 @@ Back:['Deadlift','Barbell Row','Pull Up','Lat Pulldown','Seated Cable Row'],
 Legs:['Barbell Squat','Front Squat','Leg Press','Romanian Deadlift','Leg Extension','Leg Curl','Standing Calf Raise'],
 Abs:['Crunch','Hanging Leg Raise','Plank']}};
 const put=()=>localStorage.liftlog=JSON.stringify(S);
-S.rest??=90;S.routines??=[];
-let rord=0,rmode=-1,rg=3,te=0,tab='w',day=iso(new Date()),ex=null,pick=0,sub='t',met='m',sel=null,w='',r='',pr=0,mon=new Date();
+S.rest??=90;S.routines??=[];S.cat??={name:'Whiskers',coat:'#f2a65a',acc:''};document.documentElement.dataset.t=S.theme||'blue';
+let hop=0,RC={},rord=0,rmode=-1,rg=3,te=0,tab='w',day=iso(new Date()),ex=null,pick=0,sub='t',met='m',sel=null,w='',r='',pr=0,mon=new Date();
 
 function PR(e){const best={},ids=new Set();
  S.sets.filter(s=>s.ex==e).sort((a,b)=>a.d.localeCompare(b.d)||a.t-b.t).forEach(s=>{
@@ -125,7 +154,7 @@ function catKey(e){
 }
 const catIcon=e=>`<span class="excat" aria-hidden="true">${EX_CATS[catKey(e)]}</span>`;
 
-function R(){
+function R(){skin();
  $('#app').innerHTML=pick==4?cpv():pick==3?rev():pick==2?rtv():pick?pk():ex!==null?xv():tab=='w'?wk():tab=='c'?cl():tab=='p'?rcv():st();
  $('.nav').style.display=pick||ex!==null?'none':'flex';
  document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==tab))}
@@ -134,8 +163,8 @@ function go(n){const d=D(day);d.setDate(d.getDate()+n);day=iso(d);R()}
 function wk(){
  const g={};S.sets.filter(s=>s.d==day).sort((a,b)=>a.t-b.t).forEach(s=>(g[s.ex]=g[s.ex]||[]).push(s));
  const names=Object.keys(g);
- return `<div class=hd><button onclick="go(-1)">‹</button><input type=date value="${day}" onchange="day=this.value||day;R()" style="text-align:center"><button onclick="go(1)">›</button></div><div class=seg style="margin-top:10px"><button onclick="pick=2;R()">Routines</button><button onclick="pick=4;R()">Copy day</button>${names.length>1?`<button class="${rord?'on':''}" onclick="rord=!rord;R()">${rord?'Done reordering':'Reorder'}</button>`:''}</div>`
- +(names.map((e,k)=>{const p=PR(e);return `<div class=card data-k="${k}" ontouchstart="ts(event)" ontouchmove="tm(event)" ontouchend="tn(event,U('${A(e)}'))" onclick="if(!mv&&!rord)op(U('${A(e)}'))"><b class=exname>${catIcon(e)}${esc(e)}</b> <span class=mut>${esc(catOf(e))}</span>${rord?`<span style="float:right"><span class=hdl ontouchstart="event.stopPropagation();this.closest('[data-k]').dataset.d=1" ontouchmove="event.stopPropagation();dr(event)" ontouchend="event.stopPropagation();de('d')">☰</span><button onclick="event.stopPropagation();mvx(${k},-1)">▲</button> <button onclick="event.stopPropagation();mvx(${k},1)">▼</button></span>`:''}${S.notes&&S.notes[e]?`<div class=mut style="font-size:13px">${esc(S.notes[e])}</div>`:''}`
+ return homeCard()+`<div class=hd><button onclick="go(-1)">‹</button><input type=date value="${day}" onchange="day=this.value||day;R()" style="text-align:center"><button onclick="go(1)">›</button></div><div class=seg style="margin-top:10px"><button onclick="pick=2;R()">Routines</button><button onclick="pick=4;R()">Copy day</button>${names.length>1?`<button class="${rord?'on':''}" onclick="rord=!rord;R()">${rord?'Done reordering':'Reorder'}</button>`:''}</div>`
+ +(names.map((e,k)=>{const p=PR(e);return `<div class=card data-k="${k}" ontouchstart="ts(event)" ontouchmove="tm(event)" ontouchend="tn(event,U('${A(e)}'))" onclick="if(!mv&&!rord)op(U('${A(e)}'))"><b class=exname>${catIcon(e)}${esc(e)}</b> <span class=mut>${esc(catOf(e))}</span>${rord?`<span style="float:right"><span class=hdl ontouchstart="event.stopPropagation();this.closest('[data-k]').dataset.d=1" ontouchmove="event.stopPropagation();dr(event)" ontouchend="event.stopPropagation();de('d')">☰</span><button onclick="event.stopPropagation();mvx(${k},-1)">▲</button> <button onclick="event.stopPropagation();mvx(${k},1)">▼</button></span>`:''}${S.notes&&S.notes[e]?`<div class=mut style="font-size:13px">${esc(S.notes[e])}</div>`:''}${paws(g[e].length)}`
   +g[e].map((s,i)=>`<div class=row><span class=mut>${i+1}</span><span>${f(s.w)} ${S.unit} × ${s.r}</span><span>${p.has(s.id)?PAW:''}</span></div>`).join('')+'</div>'}).join('')
  ||'<div class=mut style="text-align:center;margin-top:40px">'+CAT+'<p>No workout logged. The cat is waiting.<br>Tap + to add an exercise.</p></div>')
  +'<button class=fab onclick="rmode=-1;pick=1;R()">+</button>'}
@@ -160,7 +189,7 @@ function op(e){ex=e;pick=0;sub='t';sel=null;pr=0;
  w=p?''+f(p.w):'';r=p?''+p.r:'';R()}
 
 function xv(){const T={t:tr,h:hs,g:gr}[sub]();
- return `<div class=hd><button onclick="ex=null;R()">‹ Back</button><b class=exname>${catIcon(ex)}${esc(ex)}</b><span></span></div>
+ return `<div class=hd><button onclick="ex=null;R()">‹ Back</button><b class=exname>${catIcon(ex)}${esc(ex)}</b><span class="${(()=>{const h=hop;hop=0;return h?'hop':''})()}" style="width:50px">${catSvg(pr?'happy':'normal').replace('<svg','<svg style="width:50px"')}</span></div>
  <div class=seg style="margin:10px 0">${[['t','Track'],['h','History'],['g','Graph']].map(([k,l])=>`<button class="${sub==k?'on':''}" onclick="sub='${k}';R()">${l}</button>`).join('')}</div>`+(sub=='g'?`<div class=seg style="margin-bottom:10px">${[[1,'1M'],[3,'3M'],[6,'6M'],[12,'1Y'],[0,'All']].map(([k,l])=>`<button class="${rg==k?'on':''}" onclick="rg=${k};R()">${l}</button>`).join('')}</div>`:'')+T}
 
 function tr(){
@@ -176,7 +205,7 @@ function cr(){sel=null;w='';r='';pr=0;R()}
 function dl(){S.sets=S.sets.filter(s=>s.id!=sel);sel=null;put();R()}
 function sv(){const a=parseFloat(w.replace(',','.')),b=parseInt(r);if(!(a>=0)||!(b>=1))return;pr=0;
  if(sel){const s=S.sets.find(s=>s.id==sel);s.w=a;s.r=b;sel=null}
- else{const s={id:Date.now()+Math.random().toString(36).slice(2,5),d:day,ex,w:a,r:b,t:Date.now()};S.sets.push(s);pr=PR(ex).has(s.id)?1:0;rest()}
+ else{const s={id:Date.now()+Math.random().toString(36).slice(2,5),d:day,ex,w:a,r:b,t:Date.now()};S.sets.push(s);pr=PR(ex).has(s.id)?1:0;hop=1;if(pr)confetti();rest()}
  put();R()}
 
 function hs(){const p=PR(ex),m={};S.sets.filter(s=>s.ex==ex).forEach(s=>(m[s.d]=m[s.d]||[]).push(s));
@@ -223,7 +252,7 @@ function cl(){const y=mon.getFullYear(),m=mon.getMonth(),off=(new Date(y,m,1).ge
  return wkly()+`<div class=hd><button onclick="mon=new Date(${y},${m-1},1);R()">‹</button><b>${mon.toLocaleDateString(undefined,{month:'long',year:'numeric'})}</b><button onclick="mon=new Date(${y},${m+1},1);R()">›</button></div><div class=cal style="margin-top:14px">${c}</div>`}
 
 function st(){const o=(a,v)=>a.map(x=>`<option ${x==v?'selected':''}>${x}</option>`).join('');
- return `<div style="text-align:center">${CAT}</div><h2>Settings</h2><div class=card>Weight unit<select onchange="S.unit=this.value;put();R()">${o(['kg','lb'],S.unit)}</select><br><br>Weight step<select onchange="S.step=+this.value;put()">${o([0.5,1,1.25,2.5,5,10],S.step)}</select><br><br>Rest timer (seconds, 0 = off)<select onchange="S.rest=+this.value;put()">${o([0,30,60,90,120,180,240,300],S.rest)}</select></div>
+ return `<div style="text-align:center">${CAT}</div><h2>Settings</h2><div class=card><b>Your cat</b><div class=mut>${treats()} treats earned. Treats unlock accessories.</div><br>Name<input value="${esc(K().name)}" onchange="S.cat=K();S.cat.name=this.value;put()"><br><br>Coat colour<input type=color value="${K().coat}" style="height:44px;padding:2px" onchange="S.cat=K();S.cat.coat=this.value;put();R()"><br><br>Accessory<select onchange="S.cat=K();S.cat.acc=this.value;put()">${[['','None',0],['bow','Bow tie (5 treats)',5],['glasses','Sunglasses (15 treats)',15],['crown','Crown (30 treats)',30]].map(([v,l,c])=>`<option value="${v}" ${K().acc==v?'selected':''} ${treats()<c?'disabled':''}>${l}</option>`).join('')}</select><p class=mut style="margin:8px 0 0">Seasonal hats appear automatically in October and December.</p></div><div class=card>Theme<select onchange="S.theme=this.value;document.documentElement.dataset.t=this.value;put()">${o(['blue','pink'],S.theme||'blue')}</select><br><br>Weight unit<select onchange="S.unit=this.value;put();R()">${o(['kg','lb'],S.unit)}</select><br><br>Weight step<select onchange="S.step=+this.value;put()">${o([0.5,1,1.25,2.5,5,10],S.step)}</select><br><br>Rest timer (seconds, 0 = off)<select onchange="S.rest=+this.value;put()">${o([0,30,60,90,120,180,240,300],S.rest)}</select></div>
  <div class=card><div class=seg><button onclick="exp()">Export CSV</button><button onclick="$('#fi').click()">Import CSV</button></div>
  <input id=fi type=file accept=".csv,text/csv,text/plain" hidden onchange="imp(this.files[0])"><p class=mut>${S.sets.length} sets logged. Export a backup now and then — data lives only in this browser.${S.lx?' Last export: '+S.lx+'.':' You have not exported yet.'}</p></div><div class=card><b>Automatic backups</b><p class=mut>A snapshot is saved inside the app once a day (last 7 kept). It protects against mistakes such as a bad import, not against the browser clearing its storage, so still export a CSV to Files/iCloud regularly.</p>${Object.keys(localStorage).filter(x=>x.startsWith('liftlog_bk_')).sort().reverse().map(k=>`<div class=row><span>${k.slice(11)}</span><span></span><button onclick="rst('${k}')">Restore</button></div>`).join('')}</div>`}
 
@@ -262,7 +291,7 @@ function wkly(){const t=new Date(),mo=new Date(t.getFullYear(),t.getMonth(),t.ge
  [...new Set(cur.map(s=>s.ex))].forEach(e=>PR(e).forEach(i=>ids.add(i)));
  const prs=cur.filter(s=>ids.has(s.id)).length,
  c=['No workouts yet this week. The cat is judging your couch time.','One session down. The cat is purring cautiously.','Two sessions. Paw-sitive progress!','Three sessions! The cat approves.','Four or more sessions! You are the cat\'s whiskers.'][Math.min(n,4)]+(prs?' And '+prs+' purrsonal record'+(prs>1?'s':'')+'!':'');
- return `<div class=card><b>This week</b><div style="display:flex;gap:10px;align-items:center"><div style="flex:1"><div class=row><span>Sessions</span><span>${n}</span></div><div class=row><span>Sets</span><span>${cur.length}</span></div><div class=row><span>Volume</span><span>${Math.round(v)} ${S.unit}${pv?` <span class=mut>(${v>=pv?'+':''}${Math.round((v-pv)/pv*100)}% vs last week)</span>`:''}</span></div></div>${(n?CAT:CAT2).replace('<svg','<svg style="width:80px;flex:none"')}</div><p style="margin:6px 0 0">${c}</p></div>`}
+ RC={n,sets:cur.length,v,prs,c};return `<div class=card><b>This week</b><div style="display:flex;gap:10px;align-items:center"><div style="flex:1"><div class=row><span>Sessions</span><span>${n}</span></div><div class=row><span>Sets</span><span>${cur.length}</span></div><div class=row><span>Volume</span><span>${Math.round(v)} ${S.unit}${pv?` <span class=mut>(${v>=pv?'+':''}${Math.round((v-pv)/pv*100)}% vs last week)</span>`:''}</span></div></div>${(n?CAT:CAT2).replace('<svg','<svg style="width:80px;flex:none"')}</div><p style="margin:6px 0 0">${c}</p><button style="margin-top:8px" onclick="rcard()">Share report card</button></div>`}
 function mvx(k,d){const g={};S.sets.filter(s=>s.d==day).sort((a,b)=>a.t-b.t).forEach(s=>(g[s.ex]=g[s.ex]||[]).push(s));
  const n=Object.keys(g),j=k+d;if(j<0||j>=n.length)return;[n[k],n[j]]=[n[j],n[k]];
  let t=Math.min(...n.flatMap(x=>g[x].map(s=>s.t)));n.forEach(x=>g[x].forEach(s=>s.t=t++));put();R()}
