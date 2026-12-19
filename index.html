@@ -6,26 +6,26 @@
 <title>LiftLog</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon.png">
 <style>
-:root{--bg:#fff;--fg:#14181f;--mut:#7b8594;--card:#eef1f5;--acc:#1f6feb;color-scheme:light dark}
-@media(prefers-color-scheme:dark){:root{--bg:#0d1117;--fg:#e8ecf2;--card:#1a2029;--acc:#4c9aff}}
+:root{--bg:#fff7fa;--fg:#493640;--mut:#987f8c;--card:#fce8f0;--acc:#df7fa6;--acc-strong:#c85d8a;--line:#f0cbd9;--input:#fffdfd;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#211820;--fg:#f8eaf0;--mut:#c2a9b5;--card:#352632;--acc:#e99abd;--acc-strong:#f2b5cf;--line:#624353;--input:#2b2029;color-scheme:dark}}
 *{box-sizing:border-box}
-body{margin:0;font:16px/1.4 -apple-system,system-ui,sans-serif;background:var(--bg);color:var(--fg);padding-top:env(safe-area-inset-top)}
+body{margin:0;font:16px/1.45 -apple-system,system-ui,sans-serif;background:var(--bg);color:var(--fg);padding-top:env(safe-area-inset-top);transition:background .2s,color .2s}
 #app{padding:8px 14px 160px;max-width:600px;margin:auto}
-.nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);padding-bottom:env(safe-area-inset-bottom)}
-.nav button{flex:1;background:none;color:var(--mut);border-radius:0;font-size:13px;padding:14px 0}.nav .on{color:var(--acc);font-weight:600}
-.card{background:var(--card);border-radius:12px;padding:12px;margin:10px 0}
+.nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);backdrop-filter:blur(12px)}
+.nav button{flex:1;background:none;color:var(--mut);border-radius:0;font-size:13px;padding:14px 0}.nav .on{color:var(--acc-strong);font-weight:700}
+.card{background:var(--card);border:1px solid color-mix(in srgb,var(--line) 72%,transparent);border-radius:16px;padding:12px;margin:10px 0;box-shadow:0 2px 10px #9b58700b}
 .row{display:flex;gap:10px;padding:4px 0}.row span:nth-child(2){flex:1}
 .hd{display:flex;align-items:center;justify-content:space-between;gap:8px}
-button{font:inherit;color:var(--acc);background:var(--card);border:0;border-radius:10px;padding:10px 14px}
-.pri,.seg .on{background:var(--acc);color:#fff}
+button{font:inherit;color:var(--acc-strong);background:var(--card);border:1px solid transparent;border-radius:12px;padding:10px 14px;cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid color-mix(in srgb,var(--acc) 42%,transparent);outline-offset:2px}
+.pri,.seg .on{background:var(--acc);color:#fff;border-color:var(--acc)}
 .fab{position:fixed;right:18px;bottom:calc(76px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;background:var(--acc);color:#fff;font-size:30px;padding:0}
-input,select{font:inherit;background:var(--bg);color:var(--fg);border:1px solid var(--mut);border-radius:8px;padding:8px;width:100%}
-.st{display:flex;gap:8px;margin:6px 0 12px}.st button{width:54px;font-size:22px;background:var(--bg)}.st input{text-align:center;font-size:22px;font-weight:700}
+input,select{font:inherit;background:var(--input);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:9px;width:100%}
+.st{display:flex;gap:8px;margin:6px 0 12px}.st button{width:54px;font-size:22px;background:var(--input)}.st input{text-align:center;font-size:22px;font-weight:700}
 .mut{color:var(--mut)}.seg{display:flex;gap:6px}.seg button{flex:1}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}.cal button{padding:8px 0;background:none;color:var(--fg)}.cal .on{background:var(--acc);color:#fff}
 summary{padding:6px 0}
 .rt{position:fixed;left:14px;right:14px;top:calc(8px + env(safe-area-inset-top));background:var(--acc);color:#fff;border-radius:12px;padding:8px 12px;align-items:center;gap:8px;z-index:9}.rt b{flex:1;font-size:22px}.rt button{background:#ffffff33;color:#fff;padding:6px 10px}
-.nav button{line-height:1.2}.cat{width:130px}.cat2{width:100px}details .row{align-items:center}
+.nav button{line-height:1.2}.cat{width:130px}.cat2{width:100px}details .row{align-items:center}.excat{display:inline-grid;place-items:center;width:25px;height:25px;margin-right:7px;border-radius:9px;background:color-mix(in srgb,var(--acc) 16%,var(--bg));font-size:15px;vertical-align:middle}.exname{display:inline-flex;align-items:center;gap:2px}.graph-wrap{background:var(--input);border:1px solid var(--line);border-radius:14px;padding:10px;margin-top:10px}.graph-legend{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--mut)}.graph-svg{display:block;width:100%;height:auto;overflow:visible}.graph-svg text{font-family:inherit}.graph-point{cursor:help}
 </style></head><body>
 <div id="app"></div><div id="rt" class="rt" style="display:none"></div>
 <div class="nav">
@@ -57,6 +57,7 @@ function PR(e){const best={},ids=new Set();
  S.sets.filter(s=>s.ex==e).sort((a,b)=>a.d.localeCompare(b.d)||a.t-b.t).forEach(s=>{
   const p=best[s.r];if(p===undefined)best[s.r]=s.w;else if(s.w>p){ids.add(s.id);best[s.r]=s.w}});return ids}
 const catOf=e=>Object.keys(S.cats).find(c=>S.cats[c].includes(e))||'';
+const catIcon=e=>`<span class="excat" aria-hidden="true">🐱</span>`;
 
 function R(){
  $('#app').innerHTML=pick==3?rev():pick==2?rtv():pick?pk():ex!==null?xv():tab=='w'?wk():tab=='c'?cl():st();
@@ -68,14 +69,14 @@ function wk(){
  const g={};S.sets.filter(s=>s.d==day).sort((a,b)=>a.t-b.t).forEach(s=>(g[s.ex]=g[s.ex]||[]).push(s));
  const names=Object.keys(g);
  return `<div class=hd><button onclick="go(-1)">‹</button><input type=date value="${day}" onchange="day=this.value||day;R()" style="text-align:center"><button onclick="go(1)">›</button></div><button style="margin-top:10px;width:100%" onclick="pick=2;R()">Routines</button>`
- +(names.map(e=>{const p=PR(e);return `<div class=card ontouchstart="ts(event)" ontouchmove="tm(event)" ontouchend="tn(event,U('${A(e)}'))" onclick="if(!mv)op(U('${A(e)}'))"><b>${esc(e)}</b> <span class=mut>${esc(catOf(e))}</span>`
+ +(names.map(e=>{const p=PR(e);return `<div class=card ontouchstart="ts(event)" ontouchmove="tm(event)" ontouchend="tn(event,U('${A(e)}'))" onclick="if(!mv)op(U('${A(e)}'))"><b class=exname>${catIcon(e)}${esc(e)}</b> <span class=mut>${esc(catOf(e))}</span>`
   +g[e].map((s,i)=>`<div class=row><span class=mut>${i+1}</span><span>${f(s.w)} ${S.unit} × ${s.r}</span><span>${p.has(s.id)?PAW:''}</span></div>`).join('')+'</div>'}).join('')
  ||'<div class=mut style="text-align:center;margin-top:40px">'+CAT+'<p>No workout logged. The cat is waiting.<br>Tap + to add an exercise.</p></div>')
  +'<button class=fab onclick="rmode=-1;pick=1;R()">+</button>'}
 
 function pk(){return `<div class=hd><button onclick="pick=rmode>=0?3:0;R()">‹ Cancel</button><b>Add exercise</b><span></span></div>`
  +Object.keys(S.cats).map(c=>`<details class=card><summary><b>${esc(c)}</b></summary>`
-  +S.cats[c].map(e=>`<div class=row onclick="pe(U('${A(e)}'))"><span>${esc(e)}</span><span></span><span onclick="event.stopPropagation();xl(U('${A(e)}'))" style="padding:4px 8px">🗑️</span></div>`).join('')
+  +S.cats[c].map(e=>`<div class=row onclick="pe(U('${A(e)}'))"><span class=exname>${catIcon(e)}${esc(e)}</span><span></span><span onclick="event.stopPropagation();xl(U('${A(e)}'))" style="padding:4px 8px">🗑️</span></div>`).join('')
   +`<button onclick="ne(U('${A(c)}'))">+ New exercise</button></details>`).join('')}
 let mv=0,sx=0;
 function ts(e){sx=e.touches[0].clientX;mv=0}
@@ -93,7 +94,7 @@ function op(e){ex=e;pick=0;sub='t';sel=null;pr=0;
  w=p?''+f(p.w):'';r=p?''+p.r:'';R()}
 
 function xv(){const T={t:tr,h:hs,g:gr}[sub]();
- return `<div class=hd><button onclick="ex=null;R()">‹ Back</button><b>${esc(ex)}</b><span></span></div>
+ return `<div class=hd><button onclick="ex=null;R()">‹ Back</button><b class=exname>${catIcon(ex)}${esc(ex)}</b><span></span></div>
  <div class=seg style="margin:10px 0">${[['t','Track'],['h','History'],['g','Graph']].map(([k,l])=>`<button class="${sub==k?'on':''}" onclick="sub='${k}';R()">${l}</button>`).join('')}</div>`+(sub=='g'?`<div class=seg style="margin-bottom:10px">${[[1,'1M'],[3,'3M'],[6,'6M'],[12,'1Y'],[0,'All']].map(([k,l])=>`<button class="${rg==k?'on':''}" onclick="rg=${k};R()">${l}</button>`).join('')}</div>`:'')+T}
 
 function tr(){
@@ -117,15 +118,38 @@ function hs(){const p=PR(ex),m={};S.sets.filter(s=>s.ex==ex).forEach(s=>(m[s.d]=
  return ds.map(d=>`<div class=card><b>${D(d).toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</b>`
   +m[d].sort((a,b)=>a.t-b.t).map(s=>`<div class=row><span>${f(s.w)} ${S.unit} × ${s.r}</span><span></span><span>${p.has(s.id)?PAW:''}</span></div>`).join('')+'</div>').join('')}
 
-function gr(){const m={};
- const cut=rg?iso(new Date(Date.now()-rg*30.4*864e5)):'';S.sets.filter(s=>s.ex==ex&&s.d>=cut).forEach(s=>{const v=met=='m'?s.w:met=='e'?(s.r<2?s.w:s.w*(1+s.r/30)):s.w*s.r;m[s.d]=met=='v'?(m[s.d]||0)+v:Math.max(m[s.d]||0,v)});
- const ks=Object.keys(m).sort(),seg=`<div class=seg>${[['m','Max weight'],['e','Est. 1RM'],['v','Volume']].map(([k,l])=>`<button class="${met==k?'on':''}" onclick="met='${k}';R()">${l}</button>`).join('')}</div>`;
- if(!ks.length)return seg+nap('No data yet. The cat is napping.');
- const vs=ks.map(k=>m[k]),lo=Math.min(...vs),hi=Math.max(...vs),W=340,H=200,P=26;
- const X=i=>P+(ks.length>1?i*(W-2*P)/(ks.length-1):(W-2*P)/2),Y=v=>H-P-(hi==lo?.5:(v-lo)/(hi-lo))*(H-2*P);
- return seg+`<svg viewBox="0 0 ${W} ${H}" width="100%" style="margin-top:12px"><polyline fill="none" stroke="var(--acc)" stroke-width="2" points="${vs.map((v,i)=>X(i)+','+Y(v)).join(' ')}"/>`
- +vs.map((v,i)=>`<circle cx="${X(i)}" cy="${Y(v)}" r="3.5" fill="var(--acc)"/>`).join('')
- +`<g fill="var(--mut)" font-size="11"><text x="4" y="14">${f(hi)}</text><text x="4" y="${H-6}">${f(lo)}</text><text x="${W-4}" y="${H-6}" text-anchor="end">${ks[0]} → ${ks[ks.length-1]}</text></g></svg>`}
+function gr(){
+  const m={};
+  const cut=rg?iso(new Date(Date.now()-rg*30.4*864e5)):'';
+  S.sets.filter(s=>s.ex==ex&&s.d>=cut).forEach(s=>{
+    const v=met=='m'?s.w:met=='e'?(s.r<2?s.w:s.w*(1+s.r/30)):s.w*s.r;
+    m[s.d]=met=='v'?(m[s.d]||0)+v:Math.max(m[s.d]||0,v)
+  });
+  const labels={m:'Max weight',e:'Estimated 1RM',v:'Training volume'};
+  const unit=met=='v'?S.unit+'·reps':S.unit;
+  const seg=`<div class=seg>${[['m','Max weight'],['e','Est. 1RM'],['v','Volume']].map(([k,l])=>`<button class="${met==k?'on':''}" onclick="met='${k}';R()">${l}</button>`).join('')}</div>`;
+  const ks=Object.keys(m).sort();
+  if(!ks.length)return seg+nap('No data yet. The cat is napping.');
+  const vs=ks.map(k=>m[k]),lo=Math.min(...vs),hi=Math.max(...vs);
+  const W=360,H=220,L=42,R=12,T=16,B=38,innerW=W-L-R,innerH=H-T-B;
+  const pad=(hi-lo)*.12||Math.max(1,hi*.08),min=Math.max(0,lo-pad),max=hi+pad;
+  const X=i=>L+(ks.length>1?i*innerW/(ks.length-1):innerW/2);
+  const Y=v=>T+innerH-(v-min)/(max-min)*innerH;
+  const fmt=v=>Number(v).toLocaleString(undefined,{maximumFractionDigits:1});
+  const shortDate=d=>D(d).toLocaleDateString(undefined,{month:'short',day:'numeric'});
+  const grid=[0,1,2,3].map(i=>{
+    const y=T+i*innerH/3,val=max-i*(max-min)/3;
+    return `<line x1="${L}" y1="${y}" x2="${W-R}" y2="${y}" stroke="var(--line)" stroke-dasharray="3 4"/><text x="${L-7}" y="${y+4}" text-anchor="end" fill="var(--mut)" font-size="10">${fmt(val)}</text>`;
+  }).join('');
+  const dateLabels=[0,Math.floor((ks.length-1)/2),ks.length-1].filter((v,i,a)=>a.indexOf(v)===i);
+  const dates=dateLabels.map(i=>`<text x="${X(i)}" y="${H-12}" text-anchor="${i===0?'start':i===ks.length-1?'end':'middle'}" fill="var(--mut)" font-size="10">${shortDate(ks[i])}</text>`).join('');
+  const line=vs.map((v,i)=>`${X(i)},${Y(v)}`).join(' ');
+  const points=vs.map((v,i)=>`<circle class="graph-point" cx="${X(i)}" cy="${Y(v)}" r="4" fill="var(--acc)" stroke="var(--input)" stroke-width="2"><title>${shortDate(ks[i])}: ${fmt(v)} ${unit}</title></circle>`).join('');
+  return seg+`<div class=graph-wrap><div class=graph-legend><b>${labels[met]}</b><span>${ks.length} training ${ks.length===1?'day':'days'} · ${unit}</span></div>
+  <svg class=graph-svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${labels[met]} progression for ${esc(ex)}">
+  ${grid}<polyline fill="none" stroke="var(--acc)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="${line}"/>${points}${dates}</svg>
+  <div class=graph-legend><span>First: ${shortDate(ks[0])}</span><b>Latest: ${fmt(vs[vs.length-1])} ${unit}</b></div></div>`;
+}
 
 function cl(){const y=mon.getFullYear(),m=mon.getMonth(),off=(new Date(y,m,1).getDay()+6)%7,n=new Date(y,m+1,0).getDate(),has=new Set(S.sets.map(s=>s.d));
  let c='MTWTFSS'.split('').map(x=>`<span class=mut>${x}</span>`).join('')+'<span></span>'.repeat(off);
@@ -147,7 +171,7 @@ function rnew(){const n=(prompt('Routine name')||'').trim();if(!n)return;S.routi
 function rev(){const q=S.routines[rmode];
  return `<div class=hd><button onclick="pick=2;rmode=-1;R()">‹ Done</button><b>${esc(q.name)}</b><button onclick="rren()">Rename</button></div>
  <p class=mut>Plan the exercises and sets now. Use "Add to day" later; a weight of 0 fills in your last weight.</p>`
- +q.items.map((x,i)=>`<div class=card><div class=hd><b>${esc(x.ex)}</b><button onclick="rxd(${i})">Remove</button></div>`
+ +q.items.map((x,i)=>`<div class=card><div class=hd><b class=exname>${catIcon(x.ex)}${esc(x.ex)}</b><button onclick="rxd(${i})">Remove</button></div>`
   +x.sets.map((t,j)=>`<div class=row><span class=mut>${j+1}</span><span>${f(t.w)} ${S.unit} × ${t.r}</span><button onclick="rse(${i},${j})">Edit</button><button onclick="rsd(${i},${j})">✕</button></div>`).join('')
   +`<button style="margin-top:8px" onclick="rsa(${i})">+ Add set</button></div>`).join('')
  +`<button class=pri style="width:100%" onclick="pick=1;R()">+ Add exercise</button>`}
