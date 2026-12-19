@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="LiftLog">
+<title>LiftLog</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon.png">
+<style>
+:root{--bg:#fff;--fg:#14181f;--mut:#7b8594;--card:#eef1f5;--acc:#1f6feb;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#0d1117;--fg:#e8ecf2;--card:#1a2029;--acc:#4c9aff}}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.4 -apple-system,system-ui,sans-serif;background:var(--bg);color:var(--fg);padding-top:env(safe-area-inset-top)}
+#app{padding:8px 14px 160px;max-width:600px;margin:auto}
+.nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);padding-bottom:env(safe-area-inset-bottom)}
+.nav button{flex:1;background:none;color:var(--mut);border-radius:0;font-size:13px;padding:14px 0}.nav .on{color:var(--acc);font-weight:600}
+.card{background:var(--card);border-radius:12px;padding:12px;margin:10px 0}
+.row{display:flex;gap:10px;padding:4px 0}.row span:nth-child(2){flex:1}
+.hd{display:flex;align-items:center;justify-content:space-between;gap:8px}
+button{font:inherit;color:var(--acc);background:var(--card);border:0;border-radius:10px;padding:10px 14px}
+.pri,.seg .on{background:var(--acc);color:#fff}
+.fab{position:fixed;right:18px;bottom:calc(76px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;background:var(--acc);color:#fff;font-size:30px;padding:0}
+input,select{font:inherit;background:var(--bg);color:var(--fg);border:1px solid var(--mut);border-radius:8px;padding:8px;width:100%}
+.st{display:flex;gap:8px;margin:6px 0 12px}.st button{width:54px;font-size:22px;background:var(--bg)}.st input{text-align:center;font-size:22px;font-weight:700}
+.mut{color:var(--mut)}.seg{display:flex;gap:6px}.seg button{flex:1}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}.cal button{padding:8px 0;background:none;color:var(--fg)}.cal .on{background:var(--acc);color:#fff}
+summary{padding:6px 0}
+</style></head><body>
+<div id="app"></div>
+<div class="nav">
+<button data-t="w" onclick="tab='w';R()">Workout</button>
+<button data-t="c" onclick="tab='c';R()">Calendar</button>
+<button data-t="s" onclick="tab='s';R()">Settings</button>
+</div>
+<script>
+const D=s=>new Date(s+'T00:00'),f=n=>+(+n).toFixed(2),A=s=>encodeURIComponent(s).replace(/'/g,'%27'),U=decodeURIComponent,$=s=>document.querySelector(s);
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+let S=JSON.parse(localStorage.liftlog||'null')||{unit:'kg',step:2.5,sets:[],cats:{
+Shoulders:['Barbell Overhead Press','Dumbbell Shoulder Press','Lateral Raise','Face Pull'],
+Triceps:['Triceps Pushdown','Skull Crusher','Close Grip Bench Press'],
+Biceps:['Barbell Curl','Dumbbell Curl','Hammer Curl'],
+Chest:['Flat Barbell Bench Press','Incline Barbell Bench Press','Dumbbell Bench Press','Chest Fly','Push Up'],
+Back:['Deadlift','Barbell Row','Pull Up','Lat Pulldown','Seated Cable Row'],
+Legs:['Barbell Squat','Front Squat','Leg Press','Romanian Deadlift','Leg Extension','Leg Curl','Standing Calf Raise'],
+Abs:['Crunch','Hanging Leg Raise','Plank']}};
+const put=()=>localStorage.liftlog=JSON.stringify(S);
+let tab='w',day=iso(new Date()),ex=null,pick=0,sub='t',met='m',sel=null,w='',r='',pr=0,mon=new Date();
+
+function PR(e){const best={},ids=new Set();
+ S.sets.filter(s=>s.ex==e).sort((a,b)=>a.d.localeCompare(b.d)||a.t-b.t).forEach(s=>{
+  const p=best[s.r];if(p===undefined)best[s.r]=s.w;else if(s.w>p){ids.add(s.id);best[s.r]=s.w}});return ids}
+const catOf=e=>Object.keys(S.cats).find(c=>S.cats[c].includes(e))||'';
+
+function R(){
+ $('#app').innerHTML=pick?pk():ex!==null?xv():tab=='w'?wk():tab=='c'?cl():st();
+ $('.nav').style.display=pick||ex!==null?'none':'flex';
+ document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==tab))}
+function go(n){const d=D(day);d.setDate(d.getDate()+n);day=iso(d);R()}
+
+function wk(){
+ const g={};S.sets.filter(s=>s.d==day).sort((a,b)=>a.t-b.t).forEach(s=>(g[s.ex]=g[s.ex]||[]).push(s));
+ const names=Object.keys(g);
+ return `<div class=hd><button onclick="go(-1)">‹</button><input type=date value="${day}" onchange="day=this.value||day;R()" style="text-align:center"><button onclick="go(1)">›</button></div>`
+ +(names.map(e=>{const p=PR(e);return `<div class=card onclick="op(U('${A(e)}'))"><b>${esc(e)}</b> <span class=mut>${esc(catOf(e))}</span>`
+  +g[e].map((s,i)=>`<div class=row><span class=mut>${i+1}</span><span>${f(s.w)} ${S.unit} × ${s.r}</span><span>${p.has(s.id)?'🏆':''}</span></div>`).join('')+'</div>'}).join('')
+ ||'<p class=mut style="text-align:center;margin-top:60px">No workout logged.<br>Tap + to add an exercise.</p>')
+ +'<button class=fab onclick="pick=1;R()">+</button>'}
+
+function pk(){return `<div class=hd><button onclick="pick=0;R()">‹ Cancel</button><b>Add exercise</b><span></span></div>`
+ +Object.keys(S.cats).map(c=>`<details class=card><summary><b>${esc(c)}</b></summary>`
+  +S.cats[c].map(e=>`<div class=row onclick="op(U('${A(e)}'))">${esc(e)}</div>`).join('')
+  +`<button onclick="ne(U('${A(c)}'))">+ New exercise</button></details>`).join('')}
+function ne(c){const n=(prompt('Exercise name')||'').trim();if(n&&!S.cats[c].includes(n)){S.cats[c].push(n);put();R()}}
+
+function op(e){ex=e;pick=0;sub='t';sel=null;pr=0;
+ const p=S.sets.filter(s=>s.ex==e&&s.d<=day).sort((a,b)=>a.d.localeCompare(b.d)||a.t-b.t).pop();
+ w=p?''+f(p.w):'';r=p?''+p.r:'';R()}
+
+function xv(){const T={t:tr,h:hs,g:gr}[sub]();
+ return `<div class=hd><button onclick="ex=null;R()">‹ Back</button><b>${esc(ex)}</b><span></span></div>
+ <div class=seg style="margin:10px 0">${[['t','Track'],['h','History'],['g','Graph']].map(([k,l])=>`<button class="${sub==k?'on':''}" onclick="sub='${k}';R()">${l}</button>`).join('')}</div>`+T}
+
+function tr(){
+ const l=S.sets.filter(s=>s.ex==ex&&s.d==day).sort((a,b)=>a.t-b.t),p=PR(ex);
+ const fld=(k,n,v)=>`<div class=mut>${n}</div><div class=st><button onclick="adj('${k}',-1)">−</button><input inputmode=decimal value="${v}" oninput="${k}=this.value"><button onclick="adj('${k}',1)">+</button></div>`;
+ return `<div class=card>${fld('w','Weight ('+S.unit+')',w)}${fld('r','Reps',r)}
+ <div class=seg><button class=pri onclick="sv()">${sel?'Update':'Save'}</button>${sel?'<button onclick="dl()">Delete</button>':''}<button onclick="cr()">Clear</button></div>
+ ${pr?'<p>🏆 New personal record!</p>':''}</div>`
+ +l.map((s,i)=>`<div class="row card" style="${sel==s.id?'outline:2px solid var(--acc)':''}" onclick="se('${s.id}')"><span class=mut>${i+1}</span><span>${f(s.w)} ${S.unit} × ${s.r}</span><span>${p.has(s.id)?'🏆':''}</span></div>`).join('')}
+function adj(k,sg){const cur=parseFloat((k=='w'?w:r).replace(',','.'))||0,v=Math.max(0,cur+sg*(k=='w'?S.step:1));if(k=='w')w=''+f(v);else r=''+v;R()}
+function se(id){sel=id;const s=S.sets.find(s=>s.id==id);w=''+f(s.w);r=''+s.r;pr=0;R()}
+function cr(){sel=null;w='';r='';pr=0;R()}
+function dl(){S.sets=S.sets.filter(s=>s.id!=sel);sel=null;put();R()}
+function sv(){const a=parseFloat(w.replace(',','.')),b=parseInt(r);if(!(a>=0)||!(b>=1))return;pr=0;
+ if(sel){const s=S.sets.find(s=>s.id==sel);s.w=a;s.r=b;sel=null}
+ else{const s={id:Date.now()+Math.random().toString(36).slice(2,5),d:day,ex,w:a,r:b,t:Date.now()};S.sets.push(s);pr=PR(ex).has(s.id)?1:0}
+ put();R()}
+
+function hs(){const p=PR(ex),m={};S.sets.filter(s=>s.ex==ex).forEach(s=>(m[s.d]=m[s.d]||[]).push(s));
+ const ds=Object.keys(m).sort().reverse();if(!ds.length)return '<p class=mut>No history yet.</p>';
+ return ds.map(d=>`<div class=card><b>${D(d).toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</b>`
+  +m[d].sort((a,b)=>a.t-b.t).map(s=>`<div class=row><span>${f(s.w)} ${S.unit} × ${s.r}</span><span></span><span>${p.has(s.id)?'🏆':''}</span></div>`).join('')+'</div>').join('')}
+
+function gr(){const m={};
+ S.sets.filter(s=>s.ex==ex).forEach(s=>{const v=met=='m'?s.w:met=='e'?(s.r<2?s.w:s.w*(1+s.r/30)):s.w*s.r;m[s.d]=met=='v'?(m[s.d]||0)+v:Math.max(m[s.d]||0,v)});
+ const ks=Object.keys(m).sort(),seg=`<div class=seg>${[['m','Max weight'],['e','Est. 1RM'],['v','Volume']].map(([k,l])=>`<button class="${met==k?'on':''}" onclick="met='${k}';R()">${l}</button>`).join('')}</div>`;
+ if(!ks.length)return seg+'<p class=mut>No data yet.</p>';
+ const vs=ks.map(k=>m[k]),lo=Math.min(...vs),hi=Math.max(...vs),W=340,H=200,P=26;
+ const X=i=>P+(ks.length>1?i*(W-2*P)/(ks.length-1):(W-2*P)/2),Y=v=>H-P-(hi==lo?.5:(v-lo)/(hi-lo))*(H-2*P);
+ return seg+`<svg viewBox="0 0 ${W} ${H}" width="100%" style="margin-top:12px"><polyline fill="none" stroke="var(--acc)" stroke-width="2" points="${vs.map((v,i)=>X(i)+','+Y(v)).join(' ')}"/>`
+ +vs.map((v,i)=>`<circle cx="${X(i)}" cy="${Y(v)}" r="3.5" fill="var(--acc)"/>`).join('')
+ +`<g fill="var(--mut)" font-size="11"><text x="4" y="14">${f(hi)}</text><text x="4" y="${H-6}">${f(lo)}</text><text x="${W-4}" y="${H-6}" text-anchor="end">${ks[0]} → ${ks[ks.length-1]}</text></g></svg>`}
+
+function cl(){const y=mon.getFullYear(),m=mon.getMonth(),off=(new Date(y,m,1).getDay()+6)%7,n=new Date(y,m+1,0).getDate(),has=new Set(S.sets.map(s=>s.d));
+ let c='MTWTFSS'.split('').map(x=>`<span class=mut>${x}</span>`).join('')+'<span></span>'.repeat(off);
+ for(let i=1;i<=n;i++){const d=iso(new Date(y,m,i));c+=`<button class="${d==day?'on':''}" onclick="day='${d}';tab='w';R()">${i}<br>${has.has(d)?'•':'&nbsp;'}</button>`}
+ return `<div class=hd><button onclick="mon=new Date(${y},${m-1},1);R()">‹</button><b>${mon.toLocaleDateString(undefined,{month:'long',year:'numeric'})}</b><button onclick="mon=new Date(${y},${m+1},1);R()">›</button></div><div class=cal style="margin-top:14px">${c}</div>`}
+
+function st(){const o=(a,v)=>a.map(x=>`<option ${x==v?'selected':''}>${x}</option>`).join('');
+ return `<h2>Settings</h2><div class=card>Weight unit<select onchange="S.unit=this.value;put();R()">${o(['kg','lb'],S.unit)}</select><br><br>Weight step<select onchange="S.step=+this.value;put()">${o([0.5,1,1.25,2.5,5,10],S.step)}</select></div>
+ <div class=card><div class=seg><button onclick="exp()">Export CSV</button><button onclick="$('#fi').click()">Import CSV</button></div>
+ <input id=fi type=file accept=".csv,text/csv,text/plain" hidden onchange="imp(this.files[0])"><p class=mut>${S.sets.length} sets logged. Export a backup now and then — data lives only in this browser.</p></div>`}
+
+function exp(){const q=s=>/[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;
+ const csv='Date,Exercise,Category,Weight ('+S.unit+'),Reps,Distance,Distance Unit,Time\n'
+ +[...S.sets].sort((a,b)=>a.d.localeCompare(b.d)||a.t-b.t).map(s=>[s.d,q(s.ex),q(catOf(s.ex)),s.w,s.r,'','',''].join(',')).join('\n')+'\n';
+ const file=new File([csv],'liftlog.csv',{type:'text/csv'});
+ if(navigator.canShare&&navigator.canShare({files:[file]}))navigator.share({files:[file]}).catch(()=>{});
+ else{const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download='liftlog.csv';a.click()}}
+
+function csv(t){const rows=[];let r=[],c='',q=0;
+ for(let i=0;i<t.length;i++){const x=t[i];
+  if(q){if(x=='"'){if(t[i+1]=='"'){c+='"';i++}else q=0}else c+=x}
+  else if(x=='"')q=1;else if(x==','){r.push(c);c=''}
+  else if(x=='\n'||x=='\r'){if(x=='\r'&&t[i+1]=='\n')i++;r.push(c);c='';if(r.length>1||r[0])rows.push(r);r=[]}
+  else c+=x}
+ if(c||r.length){r.push(c);rows.push(r)}return rows}
+function imp(file){if(!file)return;file.text().then(t=>{
+ const rows=csv(t.replace(/^\uFEFF/,'')),h=(rows.shift()||[]).map(x=>x.trim().toLowerCase()),ix=p=>h.findIndex(x=>x.startsWith(p));
+ const di=ix('date'),ei=ix('exercise'),ci=ix('category'),wi=ix('weight'),ri=ix('reps');
+ if([di,ei,wi,ri].includes(-1))return alert('Could not find Date, Exercise, Weight and Reps columns.');
+ let n=0;rows.forEach(x=>{const rp=parseFloat(x[ri]),e=(x[ei]||'').trim();
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(x[di]||'')||!(rp>=1)||!e)return;
+  if(!catOf(e)){const c=(ci>=0&&x[ci]||'Imported').trim();(S.cats[c]=S.cats[c]||[]).push(e)}
+  S.sets.push({id:Date.now()+Math.random().toString(36).slice(2,6)+n,d:x[di],ex:e,w:parseFloat(x[wi])||0,r:Math.round(rp),t:Date.parse(x[di])+n});n++});
+ put();alert('Imported '+n+' sets.');R()})}
+
+let X0;addEventListener('touchstart',e=>X0=e.touches[0].clientX);
+addEventListener('touchend',e=>{const d=e.changedTouches[0].clientX-X0;if(tab=='w'&&ex===null&&!pick&&Math.abs(d)>90)go(d<0?1:-1)});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+R();
+</script></body></html>
