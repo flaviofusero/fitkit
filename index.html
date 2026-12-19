@@ -121,7 +121,7 @@ function horo(){const k=K(),d=iso(new Date()),h=[...(k.name+d)].reduce((a,c)=>(a
 const horoCard=()=>{const o=horo();return `<div class=card><b>Today's horoscope</b><div class=mut style="font-size:13px">${esc(K().name)} the ${o.sign}</div><div style="margin-top:4px">${say(o.t)}</div></div>`};
 function vis(){const t=iso(new Date());
  if(!S.vis||S.vis.d!=t){const bs=Object.keys(BR).filter(b=>b!=K().breed),nm=['Mochi','Biscuit','Pixel','Tofu','Miso','Pumpkin','Noodle','Ziggy'],r=a=>a[Math.floor(Math.random()*a.length)];
-  S.vis=Math.random()<.75?{d:t,b:r(bs),n:r(nm),g:1+Math.floor(Math.random()*3),c:0}:{d:t,none:1};put()}
+  S.vis=Math.random()<.067?{d:t,b:r(bs),n:r(nm),g:1+Math.floor(Math.random()*3),c:0}:{d:t,none:1};put()}
  if(!S.vis.none&&!(S.vdays||[]).includes(t)){(S.vdays=S.vdays||[]).push(t);put()}
  return S.vis.none?'':`<span class=it style="left:66%;top:68px;width:84px" onclick="gift()">${catSvg('normal',S.vis.b)}</span>`}
 const visInfo=()=>S.vis&&!S.vis.none?`<div class=mut>${say(S.vis.n+' the '+BR[S.vis.b].n+' stopped by'+'. Treats from today\'s workout count double! Tap to say hi.')}</div>`:'<div class=mut>No visitors today. Check back tomorrow.</div>';
