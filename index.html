@@ -28,11 +28,14 @@ input,select{font:inherit;background:var(--input);color:var(--fg);border:1px sol
 summary{padding:6px 0}
 .rt{position:fixed;left:14px;right:14px;top:calc(8px + env(safe-area-inset-top));background:var(--acc);color:#fff;border-radius:12px;padding:8px 12px;align-items:center;gap:8px;z-index:9}.rt b{flex:1;font-size:22px}.rt button{background:#ffffff33;color:#fff;padding:6px 10px}
 .nav button{line-height:1.2}.cat{width:130px}.cat2{width:100px}details .row{align-items:center}.excat{display:inline-grid;place-items:center;width:36px;height:36px;margin-right:8px;border-radius:10px;background:color-mix(in srgb,var(--acc) 16%,var(--bg));vertical-align:middle}.excat svg{width:32px;height:32px;display:block}.exname{display:inline-flex;align-items:center;gap:2px}.graph-wrap{background:var(--input);border:1px solid var(--line);border-radius:14px;padding:10px;margin-top:10px}.graph-legend{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--mut)}.graph-svg{display:block;width:100%;height:auto;overflow:visible}.graph-svg text{font-family:inherit}.graph-point{cursor:help}
+textarea{font:inherit;background:var(--bg);color:var(--fg);border:1px solid var(--mut);border-radius:8px;padding:8px;width:100%;margin:6px 0}
+.hdl{touch-action:none;display:inline-block;padding:4px 12px;font-size:20px;color:var(--mut)}
 </style></head><body>
 <div id="app"></div><div id="rt" class="rt" style="display:none"></div>
 <div class="nav">
 <button data-t="w" onclick="tab='w';R()">Workout</button>
 <button data-t="c" onclick="tab='c';R()">Calendar</button>
+<button data-t="p" onclick="tab='p';R()">Records</button>
 <button data-t="s" onclick="tab='s';R()">Settings</button>
 </div>
 <script>
@@ -53,7 +56,7 @@ Legs:['Barbell Squat','Front Squat','Leg Press','Romanian Deadlift','Leg Extensi
 Abs:['Crunch','Hanging Leg Raise','Plank']}};
 const put=()=>localStorage.liftlog=JSON.stringify(S);
 S.rest??=90;S.routines??=[];
-let rmode=-1,rg=3,te=0,tab='w',day=iso(new Date()),ex=null,pick=0,sub='t',met='m',sel=null,w='',r='',pr=0,mon=new Date();
+let rord=0,rmode=-1,rg=3,te=0,tab='w',day=iso(new Date()),ex=null,pick=0,sub='t',met='m',sel=null,w='',r='',pr=0,mon=new Date();
 
 function PR(e){const best={},ids=new Set();
  S.sets.filter(s=>s.ex==e).sort((a,b)=>a.d.localeCompare(b.d)||a.t-b.t).forEach(s=>{
@@ -123,7 +126,7 @@ function catKey(e){
 const catIcon=e=>`<span class="excat" aria-hidden="true">${EX_CATS[catKey(e)]}</span>`;
 
 function R(){
- $('#app').innerHTML=pick==3?rev():pick==2?rtv():pick?pk():ex!==null?xv():tab=='w'?wk():tab=='c'?cl():st();
+ $('#app').innerHTML=pick==4?cpv():pick==3?rev():pick==2?rtv():pick?pk():ex!==null?xv():tab=='w'?wk():tab=='c'?cl():tab=='p'?rcv():st();
  $('.nav').style.display=pick||ex!==null?'none':'flex';
  document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==tab))}
 function go(n){const d=D(day);d.setDate(d.getDate()+n);day=iso(d);R()}
@@ -131,8 +134,8 @@ function go(n){const d=D(day);d.setDate(d.getDate()+n);day=iso(d);R()}
 function wk(){
  const g={};S.sets.filter(s=>s.d==day).sort((a,b)=>a.t-b.t).forEach(s=>(g[s.ex]=g[s.ex]||[]).push(s));
  const names=Object.keys(g);
- return `<div class=hd><button onclick="go(-1)">‹</button><input type=date value="${day}" onchange="day=this.value||day;R()" style="text-align:center"><button onclick="go(1)">›</button></div><button style="margin-top:10px;width:100%" onclick="pick=2;R()">Routines</button>`
- +(names.map(e=>{const p=PR(e);return `<div class=card ontouchstart="ts(event)" ontouchmove="tm(event)" ontouchend="tn(event,U('${A(e)}'))" onclick="if(!mv)op(U('${A(e)}'))"><b class=exname>${catIcon(e)}${esc(e)}</b> <span class=mut>${esc(catOf(e))}</span>`
+ return `<div class=hd><button onclick="go(-1)">‹</button><input type=date value="${day}" onchange="day=this.value||day;R()" style="text-align:center"><button onclick="go(1)">›</button></div><div class=seg style="margin-top:10px"><button onclick="pick=2;R()">Routines</button><button onclick="pick=4;R()">Copy day</button>${names.length>1?`<button class="${rord?'on':''}" onclick="rord=!rord;R()">${rord?'Done reordering':'Reorder'}</button>`:''}</div>`
+ +(names.map((e,k)=>{const p=PR(e);return `<div class=card data-k="${k}" ontouchstart="ts(event)" ontouchmove="tm(event)" ontouchend="tn(event,U('${A(e)}'))" onclick="if(!mv&&!rord)op(U('${A(e)}'))"><b class=exname>${catIcon(e)}${esc(e)}</b> <span class=mut>${esc(catOf(e))}</span>${rord?`<span style="float:right"><span class=hdl ontouchstart="event.stopPropagation();this.closest('[data-k]').dataset.d=1" ontouchmove="event.stopPropagation();dr(event)" ontouchend="event.stopPropagation();de('d')">☰</span><button onclick="event.stopPropagation();mvx(${k},-1)">▲</button> <button onclick="event.stopPropagation();mvx(${k},1)">▼</button></span>`:''}${S.notes&&S.notes[e]?`<div class=mut style="font-size:13px">${esc(S.notes[e])}</div>`:''}`
   +g[e].map((s,i)=>`<div class=row><span class=mut>${i+1}</span><span>${f(s.w)} ${S.unit} × ${s.r}</span><span>${p.has(s.id)?PAW:''}</span></div>`).join('')+'</div>'}).join('')
  ||'<div class=mut style="text-align:center;margin-top:40px">'+CAT+'<p>No workout logged. The cat is waiting.<br>Tap + to add an exercise.</p></div>')
  +'<button class=fab onclick="rmode=-1;pick=1;R()">+</button>'}
@@ -163,7 +166,7 @@ function xv(){const T={t:tr,h:hs,g:gr}[sub]();
 function tr(){
  const l=S.sets.filter(s=>s.ex==ex&&s.d==day).sort((a,b)=>a.t-b.t),p=PR(ex);
  const fld=(k,n,v)=>`<div class=mut>${n}</div><div class=st><button onclick="adj('${k}',-1)">−</button><input inputmode=decimal value="${v}" oninput="${k}=this.value"><button onclick="adj('${k}',1)">+</button></div>`;
- return `<div class=card>${fld('w','Weight ('+S.unit+')',w)}${fld('r','Reps',r)}
+ return noteCard()+`<div class=card>${fld('w','Weight ('+S.unit+')',w)}${fld('r','Reps',r)}
  <div class=seg><button class=pri onclick="sv()">${sel?'Update':'Save'}</button>${sel?'<button onclick="dl()">Delete</button>':''}<button onclick="cr()">Clear</button></div>
  ${pr?'<p>'+PAW+' New purrsonal record!</p>':''}</div>`
  +l.map((s,i)=>`<div class="row card" style="${sel==s.id?'outline:2px solid var(--acc)':''}" onclick="se('${s.id}')"><span class=mut>${i+1}</span><span>${f(s.w)} ${S.unit} × ${s.r}</span><span>${p.has(s.id)?PAW:''}</span></div>`).join('')+(l.length?`<button style="width:100%;color:#e5484d" onclick="dx(ex,1)">Delete exercise from this day</button>`:'')}
@@ -217,7 +220,7 @@ function gr(){
 function cl(){const y=mon.getFullYear(),m=mon.getMonth(),off=(new Date(y,m,1).getDay()+6)%7,n=new Date(y,m+1,0).getDate(),has=new Set(S.sets.map(s=>s.d));
  let c='MTWTFSS'.split('').map(x=>`<span class=mut>${x}</span>`).join('')+'<span></span>'.repeat(off);
  for(let i=1;i<=n;i++){const d=iso(new Date(y,m,i));c+=`<button class="${d==day?'on':''}" onclick="day='${d}';tab='w';R()">${i}<br>${has.has(d)?'•':' '}</button>`}
- return `<div class=hd><button onclick="mon=new Date(${y},${m-1},1);R()">‹</button><b>${mon.toLocaleDateString(undefined,{month:'long',year:'numeric'})}</b><button onclick="mon=new Date(${y},${m+1},1);R()">›</button></div><div class=cal style="margin-top:14px">${c}</div>`}
+ return wkly()+`<div class=hd><button onclick="mon=new Date(${y},${m-1},1);R()">‹</button><b>${mon.toLocaleDateString(undefined,{month:'long',year:'numeric'})}</b><button onclick="mon=new Date(${y},${m+1},1);R()">›</button></div><div class=cal style="margin-top:14px">${c}</div>`}
 
 function st(){const o=(a,v)=>a.map(x=>`<option ${x==v?'selected':''}>${x}</option>`).join('');
  return `<div style="text-align:center">${CAT}</div><h2>Settings</h2><div class=card>Weight unit<select onchange="S.unit=this.value;put();R()">${o(['kg','lb'],S.unit)}</select><br><br>Weight step<select onchange="S.step=+this.value;put()">${o([0.5,1,1.25,2.5,5,10],S.step)}</select><br><br>Rest timer (seconds, 0 = off)<select onchange="S.rest=+this.value;put()">${o([0,30,60,90,120,180,240,300],S.rest)}</select></div>
@@ -231,10 +234,43 @@ function rtv(){const l=S.sets.filter(s=>s.d==day);
 const lw=n=>{const l=S.sets.filter(q=>q.ex==n).sort((a,b)=>a.d.localeCompare(b.d)||a.t-b.t).pop();return l?l.w:0};
 const pe=n=>rmode>=0?radd(n):op(n);
 function rnew(){const n=(prompt('Routine name')||'').trim();if(!n)return;S.routines.push({name:n,items:[]});put();rmode=S.routines.length-1;pick=3;R()}
+function dr(e){const y=e.touches[0].clientY,c=[...document.querySelectorAll('[data-k]')],cur=c.find(x=>x.dataset.d),
+ t=c.find(x=>{const r=x.getBoundingClientRect();return y>=r.top&&y<=r.bottom});
+ if(cur&&t&&t!=cur){const b=t.getBoundingClientRect();t.parentNode.insertBefore(cur,y<(b.top+b.bottom)/2?t:t.nextSibling)}}
+function de(kind){const o=[...document.querySelectorAll('[data-k]')].map(x=>+x.dataset.k);
+ if(kind=='d'){const g={};S.sets.filter(s=>s.d==day).sort((a,b)=>a.t-b.t).forEach(s=>(g[s.ex]=g[s.ex]||[]).push(s));
+  const n=Object.keys(g);let t=Math.min(...n.flatMap(x=>g[x].map(s=>s.t)));o.forEach(i=>g[n[i]].forEach(s=>s.t=t++))}
+ else{const it=S.routines[rmode].items;S.routines[rmode].items=o.map(i=>it[i])}
+ put();R()}
+function noteCard(){const v=(S.rt||{})[ex],nt=(S.notes||{})[ex]||'';
+ return `<details class=card ${nt?'open':''}><summary>Notes &amp; rest timer</summary><textarea rows=2 placeholder="e.g. seat position 4" onchange="S.notes=S.notes||{};S.notes[ex]=this.value;put()">${esc(nt)}</textarea><div class=mut>Rest timer for this exercise</div><select onchange="setrt(this.value)"><option value="">Default (${S.rest?S.rest+' s':'off'})</option>${[0,30,60,90,120,180,240,300].map(x=>`<option value="${x}" ${v===x?'selected':''}>${x?x+' s':'Off'}</option>`).join('')}</select></details>`}
+function setrt(v){S.rt=S.rt||{};if(v==='')delete S.rt[ex];else S.rt[ex]=+v;put()}
+function rcv(){const g={};S.sets.forEach(s=>(g[s.ex]=g[s.ex]||[]).push(s));
+ return '<h2>Records</h2>'+(Object.keys(g).sort().map(e=>{const a=g[e],o=s=>s.r<2?s.w:s.w*(1+s.r/30),
+  h=a.reduce((m,s)=>s.w>m.w||(s.w==m.w&&s.r>m.r)?s:m),b=a.reduce((m,s)=>o(s)>o(m)?s:m),
+  rr=[1,3,5,8,10].map(n=>{const m=Math.max(0,...a.filter(s=>s.r==n).map(s=>s.w));return m?n+'RM '+f(m):''}).filter(Boolean).join(' · ');
+  return `<div class=card onclick="op(U('${A(e)}'))"><b class=exname>${catIcon(e)}${esc(e)}</b><div class=row><span>Heaviest</span><span>${f(h.w)} ${S.unit} × ${h.r}</span><span class=mut>${h.d}</span></div><div class=row><span>Est. 1RM</span><span>${f(o(b))} ${S.unit}</span><span class=mut>${b.d}</span></div>${rr?`<div class=mut style="font-size:13px">${rr}</div>`:''}</div>`}).join('')||nap('No records yet. Log a few sets!'))}
+function cpv(){const ds=[...new Set(S.sets.filter(s=>s.d!=day).map(s=>s.d))].sort().reverse().slice(0,30);
+ return `<div class=hd><button onclick="pick=0;R()">‹ Cancel</button><b>Copy to ${day}</b><span></span></div>`
+ +(ds.map(d=>{const n=[...new Set(S.sets.filter(s=>s.d==d).sort((a,b)=>a.t-b.t).map(s=>s.ex))];
+  return `<div class=card><b>${D(d).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short',year:'numeric'})}</b><div class=mut>${n.map(x=>esc(x)).join(', ')}</div><button class=pri style="margin-top:8px" onclick="cpd('${d}')">Copy this workout</button></div>`}).join('')||nap('No earlier workouts to copy.'))}
+function cpd(d){let n=0;S.sets.filter(s=>s.d==d).sort((a,b)=>a.t-b.t).forEach(s=>S.sets.push({id:Date.now()+Math.random().toString(36).slice(2,5)+n,d:day,ex:s.ex,w:s.w,r:s.r,t:Date.now()+n++}));put();pick=0;tab='w';R()}
+function wkly(){const t=new Date(),mo=new Date(t.getFullYear(),t.getMonth(),t.getDate()-(t.getDay()+6)%7),
+ W=k=>iso(new Date(mo.getFullYear(),mo.getMonth(),mo.getDate()+k)),a=W(0),z=W(6),pa=W(-7),pz=W(-1),
+ cur=S.sets.filter(s=>s.d>=a&&s.d<=z),prv=S.sets.filter(s=>s.d>=pa&&s.d<=pz),vol=l=>l.reduce((m,s)=>m+s.w*s.r,0),
+ n=new Set(cur.map(s=>s.d)).size,v=vol(cur),pv=vol(prv),ids=new Set();
+ [...new Set(cur.map(s=>s.ex))].forEach(e=>PR(e).forEach(i=>ids.add(i)));
+ const prs=cur.filter(s=>ids.has(s.id)).length,
+ c=['No workouts yet this week. The cat is judging your couch time.','One session down. The cat is purring cautiously.','Two sessions. Paw-sitive progress!','Three sessions! The cat approves.','Four or more sessions! You are the cat\'s whiskers.'][Math.min(n,4)]+(prs?' And '+prs+' purrsonal record'+(prs>1?'s':'')+'!':'');
+ return `<div class=card><b>This week</b><div style="display:flex;gap:10px;align-items:center"><div style="flex:1"><div class=row><span>Sessions</span><span>${n}</span></div><div class=row><span>Sets</span><span>${cur.length}</span></div><div class=row><span>Volume</span><span>${Math.round(v)} ${S.unit}${pv?` <span class=mut>(${v>=pv?'+':''}${Math.round((v-pv)/pv*100)}% vs last week)</span>`:''}</span></div></div>${(n?CAT:CAT2).replace('<svg','<svg style="width:80px;flex:none"')}</div><p style="margin:6px 0 0">${c}</p></div>`}
+function mvx(k,d){const g={};S.sets.filter(s=>s.d==day).sort((a,b)=>a.t-b.t).forEach(s=>(g[s.ex]=g[s.ex]||[]).push(s));
+ const n=Object.keys(g),j=k+d;if(j<0||j>=n.length)return;[n[k],n[j]]=[n[j],n[k]];
+ let t=Math.min(...n.flatMap(x=>g[x].map(s=>s.t)));n.forEach(x=>g[x].forEach(s=>s.t=t++));put();R()}
+function rmx(i,d){const a=S.routines[rmode].items,j=i+d;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];put();R()}
 function rev(){const q=S.routines[rmode];
  return `<div class=hd><button onclick="pick=2;rmode=-1;R()">‹ Done</button><b>${esc(q.name)}</b><button onclick="rren()">Rename</button></div>
  <p class=mut>Plan the exercises and sets now. Use "Add to day" later; a weight of 0 fills in your last weight.</p>`
- +q.items.map((x,i)=>`<div class=card><div class=hd><b class=exname>${catIcon(x.ex)}${esc(x.ex)}</b><button onclick="rxd(${i})">Remove</button></div>`
+ +q.items.map((x,i)=>`<div class=card data-k="${i}"><div class=hd><b class=exname>${catIcon(x.ex)}${esc(x.ex)}</b><span><span class=hdl ontouchstart="this.closest('[data-k]').dataset.d=1" ontouchmove="dr(event)" ontouchend="de('r')">☰</span><button onclick="rmx(${i},-1)">▲</button> <button onclick="rmx(${i},1)">▼</button> <button onclick="rxd(${i})">Remove</button></span></div>`
   +x.sets.map((t,j)=>`<div class=row><span class=mut>${j+1}</span><span>${f(t.w)} ${S.unit} × ${t.r}</span><button onclick="rse(${i},${j})">Edit</button><button onclick="rsd(${i},${j})">✕</button></div>`).join('')
   +`<button style="margin-top:8px" onclick="rsa(${i})">+ Add set</button></div>`).join('')
  +`<button class=pri style="width:100%" onclick="pick=1;R()">+ Add exercise</button>`}
@@ -252,7 +288,7 @@ function rsave(){const n=(prompt('Routine name')||'').trim();if(!n)return;const 
 function rapp(i){let n=0;S.routines[i].items.forEach(x=>x.sets.forEach(s=>S.sets.push({id:Date.now()+Math.random().toString(36).slice(2,5)+n,d:day,ex:x.ex,w:s.w||lw(x.ex),r:s.r,t:Date.now()+n++})));put();pick=0;tab='w';R()}
 function rdel(i){if(confirm('Delete this routine?')){S.routines.splice(i,1);put();R()}}
 let au;function beep(){try{const o=au.createOscillator(),g=au.createGain(),t=au.currentTime;o.type='triangle';o.frequency.setValueAtTime(500,t);o.frequency.linearRampToValueAtTime(900,t+.2);o.frequency.linearRampToValueAtTime(450,t+.55);g.gain.setValueAtTime(.3,t);g.gain.linearRampToValueAtTime(0,t+.6);o.connect(g);g.connect(au.destination);o.start();o.stop(t+.6)}catch(e){}}
-function rest(){if(!S.rest)return;try{au=au||new AudioContext();au.resume()}catch(e){}te=Date.now()+S.rest*1e3;tick()}
+function rest(){const v=(S.rt||{})[ex],sec=v==null?S.rest:v;if(!sec)return;try{au=au||new AudioContext();au.resume()}catch(e){}te=Date.now()+sec*1e3;tick()}
 function tick(){const e=$('#rt'),l=Math.ceil((te-Date.now())/1e3);
  if(!te||l<=0){const fin=te&&l<=0;te=0;e.style.display='none';e.dataset.on='';if(fin){beep();navigator.vibrate&&navigator.vibrate(300)}return}
  if(!e.dataset.on){e.dataset.on=1;e.style.display='flex';e.innerHTML='Cat nap <b></b><button onclick="te+=15e3;tick()">+15s</button><button onclick="te=0;tick()">Skip</button>'}
