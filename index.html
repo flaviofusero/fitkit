@@ -6,8 +6,8 @@
 <title>LiftLog</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon.png">
 <style>
-:root{--bg:#fff7fa;--fg:#493640;--mut:#987f8c;--card:#fce8f0;--acc:#df7fa6;--acc-strong:#c85d8a;--line:#f0cbd9;--input:#fffdfd;color-scheme:light}
-@media(prefers-color-scheme:dark){:root{--bg:#211820;--fg:#f8eaf0;--mut:#c2a9b5;--card:#352632;--acc:#e99abd;--acc-strong:#f2b5cf;--line:#624353;--input:#2b2029;color-scheme:dark}}
+:root{--bg:#fff6f8;--fg:#493640;--mut:#987f8c;--card:#ffe9ef;--acc:#eb6b93;--acc-strong:#d44874;--line:#f4c7d5;--input:#fffdfd;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#211820;--fg:#f8eaf0;--mut:#c2a9b5;--card:#352632;--acc:#ef87a8;--acc-strong:#f5a9c2;--line:#624353;--input:#2b2029;color-scheme:dark}}
 *{box-sizing:border-box}
 body{margin:0;font:16px/1.45 -apple-system,system-ui,sans-serif;background:var(--bg);color:var(--fg);padding-top:env(safe-area-inset-top);transition:background .2s,color .2s}
 #app{padding:8px 14px 160px;max-width:600px;margin:auto}
@@ -57,7 +57,28 @@ function PR(e){const best={},ids=new Set();
  S.sets.filter(s=>s.ex==e).sort((a,b)=>a.d.localeCompare(b.d)||a.t-b.t).forEach(s=>{
   const p=best[s.r];if(p===undefined)best[s.r]=s.w;else if(s.w>p){ids.add(s.id);best[s.r]=s.w}});return ids}
 const catOf=e=>Object.keys(S.cats).find(c=>S.cats[c].includes(e))||'';
-const catIcon=e=>`<span class="excat" aria-hidden="true">🐱</span>`;
+const EX_CATS={
+  row:`<svg viewBox="0 0 48 48">...</svg>`,
+  bench:`<svg viewBox="0 0 48 48">...</svg>`,
+  squat:`<svg viewBox="0 0 48 48">...</svg>`,
+  deadlift:`<svg viewBox="0 0 48 48">...</svg>`,
+  press:`<svg viewBox="0 0 48 48">...</svg>`,
+  curl:`<svg viewBox="0 0 48 48">...</svg>`,
+  pullup:`<svg viewBox="0 0 48 48">...</svg>`,
+  core:`<svg viewBox="0 0 48 48">...</svg>`
+};
+function catKey(e){
+  const k=(e+' '+catOf(e)).toLowerCase();
+  if(/row|pulldown|pull\s*up|chin\s*up|face\s*pull/.test(k))return /pull\s*up|chin\s*up/.test(k)?'pullup':'row';
+  if(/bench|fly|push\s*up|skull|pushdown|tricep/.test(k))return 'bench';
+  if(/squat|leg\s*press|extension|curl|calf|legs/.test(k))return 'squat';
+  if(/deadlift/.test(k))return 'deadlift';
+  if(/press|raise|shoulder|shoulders/.test(k))return 'press';
+  if(/bicep/.test(k))return 'curl';
+  if(/crunch|plank|abs/.test(k))return 'core';
+  return 'curl';
+}
+const catIcon=e=>`<span class="excat" aria-hidden="true">${EX_CATS[catKey(e)]}</span>`;
 
 function R(){
  $('#app').innerHTML=pick==3?rev():pick==2?rtv():pick?pk():ex!==null?xv():tab=='w'?wk():tab=='c'?cl():st();
