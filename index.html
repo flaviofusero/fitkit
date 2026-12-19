@@ -6,14 +6,14 @@
 <title>LiftLog</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon.png">
 <style>
-:root{--bg:#fff;--fg:#14181f;--mut:#7b8594;--card:#eef1f5;--acc:#1f6feb;color-scheme:light dark}
-@media(prefers-color-scheme:dark){:root{--bg:#0d1117;--fg:#e8ecf2;--card:#1a2029;--acc:#4c9aff}}
+:root{--bg:#f4f1ee;--fg:#2a2320;--mut:#8a7f78;--card:#fff;--acc:#d9622b;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#0d1117;--fg:#e8ecf2;--card:#1a2029;--acc:#ff9a56}}
 *{box-sizing:border-box}
 body{margin:0;font:16px/1.4 -apple-system,system-ui,sans-serif;background:var(--bg);color:var(--fg);padding-top:env(safe-area-inset-top)}
 #app{padding:8px 14px 160px;max-width:600px;margin:auto}
 .nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);padding-bottom:env(safe-area-inset-bottom)}
 .nav button{flex:1;background:none;color:var(--mut);border-radius:0;font-size:13px;padding:14px 0}.nav .on{color:var(--acc);font-weight:600}
-.card{background:var(--card);border-radius:12px;padding:12px;margin:10px 0}
+.card{background:var(--card);border-radius:16px;padding:14px;margin:10px 0;box-shadow:0 1px 4px #0000001a}
 .row{display:flex;gap:10px;padding:4px 0}.row span:nth-child(2){flex:1}
 .hd{display:flex;align-items:center;justify-content:space-between;gap:8px}
 button{font:inherit;color:var(--acc);background:var(--card);border:0;border-radius:10px;padding:10px 14px}
@@ -25,15 +25,21 @@ input,select{font:inherit;background:var(--bg);color:var(--fg);border:1px solid 
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}.cal button{padding:8px 0;background:none;color:var(--fg)}.cal .on{background:var(--acc);color:#fff}
 summary{padding:6px 0}
 .rt{position:fixed;left:14px;right:14px;top:calc(8px + env(safe-area-inset-top));background:var(--acc);color:#fff;border-radius:12px;padding:8px 12px;align-items:center;gap:8px;z-index:9}.rt b{flex:1;font-size:22px}.rt button{background:#ffffff33;color:#fff;padding:6px 10px}
+.ic{display:inline-grid;place-items:center;width:36px;height:36px;border-radius:11px;margin-right:10px;font-size:19px;flex:none}
+.nav button{line-height:1.2}.cat{width:130px}details .row{align-items:center}
 </style></head><body>
 <div id="app"></div><div id="rt" class="rt" style="display:none"></div>
 <div class="nav">
-<button data-t="w" onclick="tab='w';R()">Workout</button>
-<button data-t="c" onclick="tab='c';R()">Calendar</button>
-<button data-t="s" onclick="tab='s';R()">Settings</button>
+<button data-t="w" onclick="tab='w';R()">🏋️<br>Workout</button>
+<button data-t="c" onclick="tab='c';R()">📅<br>Calendar</button>
+<button data-t="s" onclick="tab='s';R()">⚙️<br>Settings</button>
 </div>
 <script>
 const D=s=>new Date(s+'T00:00'),f=n=>+(+n).toFixed(2),A=s=>encodeURIComponent(s).replace(/'/g,'%27'),U=decodeURIComponent,$=s=>document.querySelector(s);
+const CI={Shoulders:['🦾',210],Triceps:['💪',280],Biceps:['💪',20],Chest:['🛡️',350],Back:['🧗',150],Legs:['🦵',40],Abs:['🔥',0]};
+const cic=c=>{const [g,h]=CI[c]||['🏋️',[...c].reduce((a,x)=>a+x.charCodeAt(0),0)%360];return `<span class=ic style="background:hsl(${h} 70% 55% / .22)">${g}</span>`};
+const CAT=`<svg class=cat viewBox="0 0 120 110" stroke="#3c2a28" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M28 44 26 12 52 28Z M92 44 94 12 68 28Z" fill="#f2a65a"/><path d="M32 38 31 21 44 29Z M88 38 89 21 76 29Z" fill="#f4b6b6" stroke="none"/><ellipse cx="60" cy="54" rx="35" ry="29" fill="#f2a65a"/><circle cx="46" cy="50" r="4" fill="#3c2a28"/><circle cx="74" cy="50" r="4" fill="#3c2a28"/><path d="M55 60h10l-5 6Z" fill="#f4a0a8"/><path d="M60 66q-5 6-10 2M60 66q5 6 10 2" fill="none"/><path d="M8 58l22 3M8 70l22-4M112 58l-22 3M112 70l-22-4" fill="none" stroke-width="2"/><path d="M12 98H108" fill="none" stroke-width="5"/><rect x="14" y="84" width="9" height="28" rx="3" fill="#555"/><rect x="97" y="84" width="9" height="28" rx="3" fill="#555"/><ellipse cx="44" cy="92" rx="9" ry="7" fill="#f2a65a"/><ellipse cx="76" cy="92" rx="9" ry="7" fill="#f2a65a"/></svg>`;
+const ic=e=>cic(catOf(e));
 const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
 let S=JSON.parse(localStorage.liftlog||'null')||{unit:'kg',step:2.5,sets:[],cats:{
@@ -63,15 +69,24 @@ function wk(){
  const g={};S.sets.filter(s=>s.d==day).sort((a,b)=>a.t-b.t).forEach(s=>(g[s.ex]=g[s.ex]||[]).push(s));
  const names=Object.keys(g);
  return `<div class=hd><button onclick="go(-1)">‹</button><input type=date value="${day}" onchange="day=this.value||day;R()" style="text-align:center"><button onclick="go(1)">›</button></div><button style="margin-top:10px;width:100%" onclick="pick=2;R()">Routines</button>`
- +(names.map(e=>{const p=PR(e);return `<div class=card onclick="op(U('${A(e)}'))"><b>${esc(e)}</b> <span class=mut>${esc(catOf(e))}</span>`
+ +(names.map(e=>{const p=PR(e);return `<div class=card ontouchstart="ts(event)" ontouchmove="tm(event)" ontouchend="tn(event,U('${A(e)}'))" onclick="if(!mv)op(U('${A(e)}'))"><div class=hd style="justify-content:flex-start">${ic(e)}<div><b>${esc(e)}</b><div class=mut style="font-size:13px">${esc(catOf(e))}</div></div></div>`
   +g[e].map((s,i)=>`<div class=row><span class=mut>${i+1}</span><span>${f(s.w)} ${S.unit} × ${s.r}</span><span>${p.has(s.id)?'🏆':''}</span></div>`).join('')+'</div>'}).join('')
- ||'<p class=mut style="text-align:center;margin-top:60px">No workout logged.<br>Tap + to add an exercise.</p>')
+ ||'<div class=mut style="text-align:center;margin-top:40px">'+CAT+'<p>No workout logged.<br>Tap + to add an exercise.</p></div>')
  +'<button class=fab onclick="pick=1;R()">+</button>'}
 
 function pk(){return `<div class=hd><button onclick="pick=0;R()">‹ Cancel</button><b>Add exercise</b><span></span></div>`
- +Object.keys(S.cats).map(c=>`<details class=card><summary><b>${esc(c)}</b></summary>`
-  +S.cats[c].map(e=>`<div class=row onclick="op(U('${A(e)}'))">${esc(e)}</div>`).join('')
+ +Object.keys(S.cats).map(c=>`<details class=card><summary>${cic(c)}<b>${esc(c)}</b></summary>`
+  +S.cats[c].map(e=>`<div class=row onclick="op(U('${A(e)}'))"><span>${esc(e)}</span><span></span><span onclick="event.stopPropagation();xl(U('${A(e)}'))" style="padding:4px 8px">🗑️</span></div>`).join('')
   +`<button onclick="ne(U('${A(c)}'))">+ New exercise</button></details>`).join('')}
+let mv=0,sx=0;
+function ts(e){sx=e.touches[0].clientX;mv=0}
+function tm(e){const d=e.touches[0].clientX-sx;if(d<-10){mv=1;e.currentTarget.style.transform='translateX('+Math.max(d,-120)+'px)';e.currentTarget.style.opacity=1+Math.max(d,-120)/240}}
+function tn(e,n){const c=e.currentTarget,d=e.changedTouches[0].clientX-sx;c.style.transform='';c.style.opacity='';if(mv&&d<-90)dx(n)}
+function dx(n,back){const k=S.sets.filter(s=>s.d==day&&s.ex==n).length;
+ if(confirm('Delete '+n+' ('+k+' sets) from this day?')){S.sets=S.sets.filter(s=>!(s.d==day&&s.ex==n));put();if(back)ex=null}R()}
+function xl(n){const k=S.sets.filter(s=>s.ex==n).length;
+ if(confirm('Remove "'+n+'" from your exercise list'+(k?' and delete its '+k+' logged sets':'')+'?')){
+  Object.keys(S.cats).forEach(c=>S.cats[c]=S.cats[c].filter(x=>x!=n));S.sets=S.sets.filter(s=>s.ex!=n);put();R()}}
 function ne(c){const n=(prompt('Exercise name')||'').trim();if(n&&!S.cats[c].includes(n)){S.cats[c].push(n);put();R()}}
 
 function op(e){ex=e;pick=0;sub='t';sel=null;pr=0;
@@ -79,7 +94,7 @@ function op(e){ex=e;pick=0;sub='t';sel=null;pr=0;
  w=p?''+f(p.w):'';r=p?''+p.r:'';R()}
 
 function xv(){const T={t:tr,h:hs,g:gr}[sub]();
- return `<div class=hd><button onclick="ex=null;R()">‹ Back</button><b>${esc(ex)}</b><span></span></div>
+ return `<div class=hd><button onclick="ex=null;R()">‹ Back</button><b>${ic(ex)}${esc(ex)}</b><span></span></div>
  <div class=seg style="margin:10px 0">${[['t','Track'],['h','History'],['g','Graph']].map(([k,l])=>`<button class="${sub==k?'on':''}" onclick="sub='${k}';R()">${l}</button>`).join('')}</div>`+(sub=='g'?`<div class=seg style="margin-bottom:10px">${[[1,'1M'],[3,'3M'],[6,'6M'],[12,'1Y'],[0,'All']].map(([k,l])=>`<button class="${rg==k?'on':''}" onclick="rg=${k};R()">${l}</button>`).join('')}</div>`:'')+T}
 
 function tr(){
@@ -88,7 +103,7 @@ function tr(){
  return `<div class=card>${fld('w','Weight ('+S.unit+')',w)}${fld('r','Reps',r)}
  <div class=seg><button class=pri onclick="sv()">${sel?'Update':'Save'}</button>${sel?'<button onclick="dl()">Delete</button>':''}<button onclick="cr()">Clear</button></div>
  ${pr?'<p>🏆 New personal record!</p>':''}</div>`
- +l.map((s,i)=>`<div class="row card" style="${sel==s.id?'outline:2px solid var(--acc)':''}" onclick="se('${s.id}')"><span class=mut>${i+1}</span><span>${f(s.w)} ${S.unit} × ${s.r}</span><span>${p.has(s.id)?'🏆':''}</span></div>`).join('')}
+ +l.map((s,i)=>`<div class="row card" style="${sel==s.id?'outline:2px solid var(--acc)':''}" onclick="se('${s.id}')"><span class=mut>${i+1}</span><span>${f(s.w)} ${S.unit} × ${s.r}</span><span>${p.has(s.id)?'🏆':''}</span></div>`).join('')+(l.length?`<button style="width:100%;color:#e5484d" onclick="dx(ex,1)">Delete exercise from this day</button>`:'')}
 function adj(k,sg){const cur=parseFloat((k=='w'?w:r).replace(',','.'))||0,v=Math.max(0,cur+sg*(k=='w'?S.step:1));if(k=='w')w=''+f(v);else r=''+v;R()}
 function se(id){sel=id;const s=S.sets.find(s=>s.id==id);w=''+f(s.w);r=''+s.r;pr=0;R()}
 function cr(){sel=null;w='';r='';pr=0;R()}
@@ -119,7 +134,7 @@ function cl(){const y=mon.getFullYear(),m=mon.getMonth(),off=(new Date(y,m,1).ge
  return `<div class=hd><button onclick="mon=new Date(${y},${m-1},1);R()">‹</button><b>${mon.toLocaleDateString(undefined,{month:'long',year:'numeric'})}</b><button onclick="mon=new Date(${y},${m+1},1);R()">›</button></div><div class=cal style="margin-top:14px">${c}</div>`}
 
 function st(){const o=(a,v)=>a.map(x=>`<option ${x==v?'selected':''}>${x}</option>`).join('');
- return `<h2>Settings</h2><div class=card>Weight unit<select onchange="S.unit=this.value;put();R()">${o(['kg','lb'],S.unit)}</select><br><br>Weight step<select onchange="S.step=+this.value;put()">${o([0.5,1,1.25,2.5,5,10],S.step)}</select><br><br>Rest timer (seconds, 0 = off)<select onchange="S.rest=+this.value;put()">${o([0,30,60,90,120,180,240,300],S.rest)}</select></div>
+ return `<div style="text-align:center">${CAT}</div><h2>Settings</h2><div class=card>Weight unit<select onchange="S.unit=this.value;put();R()">${o(['kg','lb'],S.unit)}</select><br><br>Weight step<select onchange="S.step=+this.value;put()">${o([0.5,1,1.25,2.5,5,10],S.step)}</select><br><br>Rest timer (seconds, 0 = off)<select onchange="S.rest=+this.value;put()">${o([0,30,60,90,120,180,240,300],S.rest)}</select></div>
  <div class=card><div class=seg><button onclick="exp()">Export CSV</button><button onclick="$('#fi').click()">Import CSV</button></div>
  <input id=fi type=file accept=".csv,text/csv,text/plain" hidden onchange="imp(this.files[0])"><p class=mut>${S.sets.length} sets logged. Export a backup now and then — data lives only in this browser.${S.lx?' Last export: '+S.lx+'.':' You have not exported yet.'}</p></div><div class=card><b>Automatic backups</b><p class=mut>A snapshot is saved inside the app once a day (last 7 kept). It protects against mistakes such as a bad import, not against the browser clearing its storage, so still export a CSV to Files/iCloud regularly.</p>${Object.keys(localStorage).filter(x=>x.startsWith('liftlog_bk_')).sort().reverse().map(k=>`<div class=row><span>${k.slice(11)}</span><span></span><button onclick="rst('${k}')">Restore</button></div>`).join('')}</div>`}
 
@@ -169,7 +184,7 @@ function imp(file){if(!file)return;file.text().then(t=>{
  put();alert('Imported '+n+' sets (rows without reps, e.g. cardio, and duplicates are skipped).');R()})}
 
 let X0;addEventListener('touchstart',e=>X0=e.touches[0].clientX);
-addEventListener('touchend',e=>{const d=e.changedTouches[0].clientX-X0;if(tab=='w'&&ex===null&&!pick&&Math.abs(d)>90)go(d<0?1:-1)});
+addEventListener('touchend',e=>{const d=e.changedTouches[0].clientX-X0;if(tab=='w'&&ex===null&&!pick&&!mv&&Math.abs(d)>90)go(d<0?1:-1)});
 bk();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 R();
