@@ -33,20 +33,25 @@ textarea{font:inherit;background:var(--bg);color:var(--fg);border:1px solid var(
 @keyframes hop{0%,100%{transform:translateY(0)}40%{transform:translateY(-14px) rotate(-8deg)}}.hop{animation:hop .5s}
 @keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}.cf{position:fixed;top:-24px;z-index:30;pointer-events:none;animation:fall 1.8s linear forwards}
 .st button{position:relative;overflow:visible}
-.st button:first-child::before,.st button:last-child::before{content:"";position:absolute;top:50%;width:11px;height:2px;background:var(--mut);box-shadow:0 6px 0 var(--mut),0 -6px 0 var(--mut)}
-.st button:first-child::before{left:-9px}.st button:last-child::before{right:-9px}.st{padding:0 10px}
+.st button:first-child::before,.st button:last-child::before{content:"";position:absolute;top:50%;width:15px;height:20px;margin-top:-10px;opacity:.55;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 15 20'%3E%3Cpath d='M15 10H1M15 10L2 3M15 10L2 17' stroke='%23888' stroke-width='1.6' stroke-linecap='round' fill='none'/%3E%3C/svg%3E") no-repeat}
+.st button:first-child::before{left:-19px}.st button:last-child::before{right:-19px;transform:scaleX(-1)}.st{padding:0 22px}
 :root[data-t=pink]{--bg:#fff6f9;--card:#fde7ef;--acc:#d6336c;--mut:#9a7a86}
 @media(prefers-color-scheme:dark){:root[data-t=pink]{--bg:#1a1015;--fg:#f6e8ee;--card:#2a1822;--acc:#ff7aa8;--mut:#b99aa7}}
 @keyframes knock{0%{transform:none}20%{transform:translateX(6px) rotate(8deg)}100%{transform:translate(70px,170px) rotate(130deg);opacity:0}}
 .it{position:absolute}.kn{animation:knock 1.5s ease-in forwards}.it svg{width:100%;display:block}
+
+.row{align-items:center}.row.card{padding:10px 14px}.row button{padding:8px 14px}
+.card button:not(.pri):not(.on){background:var(--bg)}
+.nav button{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;padding:8px 0}
+.ttl{display:flex;align-items:center;gap:10px}.ttl>.mut{margin-left:auto}.row{font-variant-numeric:tabular-nums}.row>span:first-child{min-width:22px}
 </style></head><body>
 <div id="app"></div><div id="rt" class="rt" style="display:none"></div>
 <div class="nav">
-<button data-t="w" onclick="tab='w';R()">Workout</button>
-<button data-t="c" onclick="tab='c';R()">Calendar</button>
-<button data-t="p" onclick="tab='p';R()">Records</button>
-<button data-t="k" onclick="tab='k';R()">Café</button>
-<button data-t="s" onclick="tab='s';R()">Settings</button>
+<button data-t="w" onclick="tab='w';R()"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7v10M18 7v10M3 9v6M21 9v6M6 12h12"/></svg><span>Workout</span></button>
+<button data-t="c" onclick="tab='c';R()"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/></svg><span>Calendar</span></button>
+<button data-t="p" onclick="tab='p';R()"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9Z"/></svg><span>Records</span></button>
+<button data-t="k" onclick="tab='k';R()"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9h11v6a4 4 0 01-4 4H9a4 4 0 01-4-4ZM16 10h2a2.5 2.5 0 010 5h-2M8 4v2M12 4v2"/></svg><span>Café</span></button>
+<button data-t="s" onclick="tab='s';R()"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span>Settings</span></button>
 </div>
 <script>
 const D=s=>new Date(s+'T00:00'),f=n=>+(+n).toFixed(2),A=s=>encodeURIComponent(s).replace(/'/g,'%27'),U=decodeURIComponent,$=s=>document.querySelector(s);
@@ -71,7 +76,7 @@ function catSvg(m,bo){const k=bo?{...K(),breed:bo,acc:''}:K(),c=bc(k),b=BR[k.bre
  return `<svg class=cat viewBox="0 -14 120 124" stroke="#3c2a28" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M28 44 26 12 52 28Z" fill="${le}"/><path d="M92 44 94 12 68 28Z" fill="${re}"/><path d="M32 38 31 21 44 29Z M88 38 89 21 76 29Z" fill="#f4b6b6" stroke="none"/><ellipse cx="60" cy="54" rx="35" ry="29" fill="${c}"/><clipPath id="hc"><ellipse cx="60" cy="54" rx="35" ry="29"/></clipPath><g clip-path="url(#hc)" stroke="none">${pat}</g><ellipse cx="60" cy="54" rx="35" ry="29" fill="none"/>${eyes}<path d="M55 60h10l-5 6Z" fill="#f4a0a8"/><path d="M60 66q-5 6-10 2M60 66q5 6 10 2" fill="none"/><path d="M8 58l22 3M8 70l22-4M112 58l-22 3M112 70l-22-4" fill="none" stroke-width="2"/>${a=='bow'?'<path d="M60 84l-10-6v12ZM60 84l10-6v12Z" fill="#e5484d"/>':''}${top}<path d="M12 98H108" fill="none" stroke-width="5"/><rect x="14" y="84" width="9" height="28" rx="3" fill="#555"/><rect x="97" y="84" width="9" height="28" rx="3" fill="#555"/><ellipse cx="44" cy="92" rx="9" ry="7" fill="${pw}"/><ellipse cx="76" cy="92" rx="9" ry="7" fill="${pw}"/></svg>`}
 function skin(){const n=wk0();CAT=catSvg(n>2?'cool':n>1?'happy':'normal');CAT2=CAT2_0.replaceAll('#f2a65a',bc())}
 function homeCard(){const k=K(),n=wk0();
- return `<div class=card style="display:flex;gap:10px;align-items:center"><div style="width:84px;flex:none">${(n?CAT:CAT2).replace('<svg','<svg style="width:84px"')}</div><div><b>${esc(k.name)}</b><div class=mut style="font-size:13px">${treats()} treats · ${streak()}-week streak</div>${S.vis&&S.vis.d==iso(new Date())&&!S.vis.none?`<div class=mut style="font-size:13px">${esc(S.vis.n)} is visiting: double treats for today's workout!</div>`:''}<div style="font-size:13px;margin-top:4px"><span class=mut>Coach:</span> ${say(coach())}</div><div style="font-size:13px;margin-top:4px"><span class=mut>Cat of the day:</span> ${QS[Math.floor(Date.now()/864e5)%QS.length]}</div>${n?'':'<div class=mut style="font-size:13px">No workout yet this week. '+esc(k.name)+' is napping.</div>'}</div></div>`}
+ return `<div class=card style="display:flex;gap:10px;align-items:center"><div style="width:84px;flex:none">${(n?CAT:CAT2).replace('<svg','<svg style="width:84px"')}</div><div><b>${esc(k.name)}</b><div class=mut style="font-size:13px">${treats()} treats · ${streak()}-week streak</div>${S.vis&&S.vis.d==iso(new Date())&&!S.vis.none?`<div class=mut style="font-size:13px">${esc(S.vis.n)} is visiting: double treats for today's workout!</div>`:''}<div style="font-size:13px;margin-top:4px"><span class=mut>Coach:</span> ${say(coach())}</div><details style="margin-top:4px;font-size:13px"><summary class=mut>Cat of the day</summary>${QS[Math.floor(Date.now()/864e5)%QS.length]}</details>${n?'':'<div class=mut style="font-size:13px">No workout yet this week. '+esc(k.name)+' is napping.</div>'}</div></div>`}
 function confetti(){for(let i=0;i<18;i++){const e=document.createElement('div');e.className='cf';e.style.left=Math.random()*95+'vw';e.style.animationDelay=Math.random()*.5+'s';e.innerHTML=PAW;document.body.append(e);setTimeout(()=>e.remove(),2600)}}
 function rcard(){const k=K(),W=420,H=250,L=['',''];RC.c.split(' ').forEach(w=>{const i=(L[0]+' '+w).length>44?1:0;L[i]+=(L[i]?' ':'')+w});
  const sv=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><rect width="${W}" height="${H}" rx="18" fill="#fff6ec"/>${(RC.n?CAT:CAT2).replace('<svg','<svg x="14" y="50" width="120" height="110"')}<g font-family="-apple-system,Helvetica,Arial" fill="#3c2a28"><text x="20" y="34" font-size="20" font-weight="700">${esc(k.name)}'s week</text><text x="160" y="80" font-size="16">Sessions: ${RC.n}</text><text x="160" y="106" font-size="16">Sets: ${RC.sets}</text><text x="160" y="132" font-size="16">Volume: ${Math.round(RC.v)} ${S.unit}</text><text x="160" y="158" font-size="16">Purrsonal records: ${RC.prs}</text><text x="20" y="196" font-size="14">${esc(L[0])}</text><text x="20" y="216" font-size="14">${esc(L[1])}</text></g></svg>`;
@@ -81,7 +86,7 @@ function rcard(){const k=K(),W=420,H=250,L=['',''];RC.c.split(' ').forEach(w=>{c
  im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(sv)}
 const treats=()=>earned()+Math.floor((S.lzc||0)/10)+(S.gift||0)-(S.spent||0);
 const meow=t=>t.replace(/[A-Za-z']+/g,w=>['mew','mrrp','meow','prrr','mrrrow','nya'][w.length%6]);
-const pf=t=>{const p=K().pers,l=t.charAt(0).toLowerCase()+t.slice(1);return p=='sergeant'?t.toUpperCase().replace(/[.!]$/,'')+'! NO EXCUSES!':p=='lazy'?t.toLowerCase().replace(/[.!]$/,'')+'... or maybe a nap first.':p=='nerd'?'Statistically speaking, '+l:p=='diva'?'Darling, '+l+' Fabulous.':t};
+const pf=t=>{const p=K().pers,l=/^(Mercury|Venus|Saturn)/.test(t)?t:t.charAt(0).toLowerCase()+t.slice(1);return p=='sergeant'?t.toUpperCase().replace(/[.!]$/,'')+'! NO EXCUSES!':p=='lazy'?t.toLowerCase().replace(/[.!]$/,'')+'... or maybe a nap first.':p=='nerd'?'Statistically speaking, '+l:p=='diva'?'Darling, '+l+' Fabulous.':t};
 const say=t=>{t=pf(t);return S.meow?meow(t)+' <span class=mut>('+esc(t)+')</span>':esc(t)};
 function coach(){const t=new Date(),a=iso(new Date(t.getFullYear(),t.getMonth(),t.getDate()-14)),cnt={};
  if(!S.sets.length)return 'Log your first set and I will start giving advice.';
@@ -121,7 +126,7 @@ function horo(){const k=K(),d=iso(new Date()),h=[...(k.name+d)].reduce((a,c)=>(a
 const horoCard=()=>{const o=horo();return `<div class=card><b>Today's horoscope</b><div class=mut style="font-size:13px">${esc(K().name)} the ${o.sign}</div><div style="margin-top:4px">${say(o.t)}</div></div>`};
 function vis(){const t=iso(new Date());
  if(!S.vis||S.vis.d!=t){const bs=Object.keys(BR).filter(b=>b!=K().breed),nm=['Mochi','Biscuit','Pixel','Tofu','Miso','Pumpkin','Noodle','Ziggy'],r=a=>a[Math.floor(Math.random()*a.length)];
-  S.vis=Math.random()<.067?{d:t,b:r(bs),n:r(nm),g:1+Math.floor(Math.random()*3),c:0}:{d:t,none:1};put()}
+  S.vis=Math.random()<.75?{d:t,b:r(bs),n:r(nm),g:1+Math.floor(Math.random()*3),c:0}:{d:t,none:1};put()}
  if(!S.vis.none&&!(S.vdays||[]).includes(t)){(S.vdays=S.vdays||[]).push(t);put()}
  return S.vis.none?'':`<span class=it style="left:66%;top:68px;width:84px" onclick="gift()">${catSvg('normal',S.vis.b)}</span>`}
 const visInfo=()=>S.vis&&!S.vis.none?`<div class=mut>${say(S.vis.n+' the '+BR[S.vis.b].n+' stopped by'+'. Treats from today\'s workout count double! Tap to say hi.')}</div>`:'<div class=mut>No visitors today. Check back tomorrow.</div>';
@@ -234,7 +239,7 @@ function wk(){
  const g={};S.sets.filter(s=>s.d==day).sort((a,b)=>a.t-b.t).forEach(s=>(g[s.ex]=g[s.ex]||[]).push(s));
  const names=Object.keys(g);
  return homeCard()+`<div class=hd><button onclick="go(-1)">‹</button><input type=date value="${day}" onchange="day=this.value||day;R()" style="text-align:center"><button onclick="go(1)">›</button></div><div class=seg style="margin-top:10px"><button onclick="pick=2;R()">Routines</button><button onclick="pick=4;R()">Copy day</button>${names.length>1?`<button class="${rord?'on':''}" onclick="rord=!rord;R()">${rord?'Done reordering':'Reorder'}</button>`:''}</div>`
- +(names.map((e,k)=>{const p=PR(e);return `<div class=card data-k="${k}" ontouchstart="ts(event)" ontouchmove="tm(event)" ontouchend="tn(event,U('${A(e)}'))" onclick="if(!mv&&!rord)op(U('${A(e)}'))"><b class=exname>${catIcon(e)}${esc(e)}</b> <span class=mut>${esc(catOf(e))}</span>${rord?`<span style="float:right"><button onclick="event.stopPropagation();mvx(${k},-1)">▲</button> <button onclick="event.stopPropagation();mvx(${k},1)">▼</button></span>`:''}${S.notes&&S.notes[e]?`<div class=mut style="font-size:13px">${esc(S.notes[e])}</div>`:''}${paws(g[e].length)}`
+ +(names.map((e,k)=>{const p=PR(e);return `<div class=card data-k="${k}" ontouchstart="ts(event)" ontouchmove="tm(event)" ontouchend="tn(event,U('${A(e)}'))" onclick="if(!mv&&!rord)op(U('${A(e)}'))"><div class=ttl><b class=exname>${catIcon(e)}${esc(e)}</b><span class=mut style="font-size:13px">${esc(catOf(e))}</span>${rord?`<span style="float:right"><button onclick="event.stopPropagation();mvx(${k},-1)">▲</button> <button onclick="event.stopPropagation();mvx(${k},1)">▼</button></span>`:''}</div>${S.notes&&S.notes[e]?`<div class=mut style="font-size:13px">${esc(S.notes[e])}</div>`:''}${paws(g[e].length)}`
   +g[e].map((s,i)=>`<div class=row><span class=mut>${i+1}</span><span>${f(s.w)} ${S.unit} × ${s.r}</span><span>${p.has(s.id)?PAW:''}</span></div>`).join('')+'</div>'}).join('')
  ||'<div class=mut style="text-align:center;margin-top:40px">'+CAT+'<p>No workout logged. The cat is waiting.<br>Tap + to add an exercise.</p></div>')
  +sessCard()+'<button class=fab onclick="rmode=-1;pick=1;R()">+</button>'}
