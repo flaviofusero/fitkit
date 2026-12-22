@@ -90,6 +90,9 @@ function homeCard(){const k=K(),n=wk0();
  return `<div class=card style="display:flex;gap:10px;align-items:center"><div style="width:84px;flex:none">${(n?CAT:CAT2).replace('<svg','<svg style="width:84px"')}</div><div><b>${esc(k.name)}</b><div class=mut style="font-size:13px">${treats()} treats · ${streak()}-week streak</div>${S.vis&&S.vis.d==iso(new Date())&&!S.vis.none?`<div class=mut style="font-size:13px">${esc(S.vis.n)} is visiting: double treats for today's workout!</div>`:''}<div style="font-size:13px;margin-top:4px"><span class=mut>Coach:</span> ${say(coach())}</div>${n?'':'<div class=mut style="font-size:13px">No workout yet this week. '+esc(k.name)+' is napping.</div>'}</div></div>`}
 function confetti(){for(let i=0;i<18;i++){const e=document.createElement('div');e.className='cf';e.style.left=Math.random()*95+'vw';e.style.animationDelay=Math.random()*.5+'s';e.innerHTML=PAW;document.body.append(e);setTimeout(()=>e.remove(),2600)}}
 let RCF=null;
+function thc(){const s=getComputedStyle(document.documentElement),g=(v,d)=>s.getPropertyValue(v).trim()||d;
+ return {bg:g('--bg','#fdf2f8'),card:g('--card','#fce7f3'),fg:g('--fg','#4a1d34'),mut:g('--mut','#9d5c7c'),acc:g('--acc','#e11d74'),line:g('--line','#fbcfe8'),input:g('--input','#fffbfd')}}
+function wrapTxt(t,max,lines){const L=[''];t.split(' ').forEach(w=>{const c=L[L.length-1];if((c+' '+w).trim().length>max&&L.length<lines)L.push(w);else L[L.length-1]=(c+' '+w).trim()});return L.filter(Boolean)}
 function showCard(svg,fname){const W=420,H=+(svg.match(/height="(\d+)"/)||[,250])[1],im=new Image(),cv=document.createElement('canvas');cv.width=W*2;cv.height=H*2;
  im.onerror=()=>alert('Could not draw the report card.');
  im.onload=()=>{const x=cv.getContext('2d');x.scale(2,2);x.drawImage(im,0,0,W,H);
@@ -98,22 +101,26 @@ function showCard(svg,fname){const W=420,H=+(svg.match(/height="(\d+)"/)||[,250]
    o.innerHTML='<div class=card style="max-width:460px;width:100%;margin:0;max-height:90vh;overflow:auto"><img src="'+URL.createObjectURL(b)+'" style="width:100%;border-radius:12px;display:block"><p class=mut style="font-size:13px">Tap Share, or press and hold the image to save it to Photos.</p><div class=seg><button class=pri onclick="sh(RCF)">Share</button><button onclick="document.getElementById("rco").remove()">Close</button></div></div>';
    document.body.append(o)})};
  im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)}
-function rsvg(){const k=K(),W=420,H=250,L=[''],q=x=>x.replace(/class=(\w+)/g,'class="$1"');
- RC.c.split(' ').forEach(w=>{const c=L[L.length-1];if((c+' '+w).trim().length>42&&L.length<3)L.push(w);else L[L.length-1]=(c+' '+w).trim()});
- return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><rect width="${W}" height="${H}" rx="18" fill="#fff6ec"/>${q((RC.n?CAT:CAT2).replace('<svg','<svg x="14" y="50" width="120" height="110"'))}<g font-family="-apple-system,Helvetica,Arial" fill="#3c2a28"><text x="20" y="34" font-size="20" font-weight="700">${esc(k.name)}${/s$/i.test(k.name)?"'":"'s"} week</text><text x="160" y="80" font-size="16">Sessions: ${RC.n}</text><text x="160" y="106" font-size="16">Sets: ${RC.sets}</text><text x="160" y="132" font-size="16">Volume: ${Math.round(RC.v)} ${S.unit}</text><text x="160" y="158" font-size="16">Purrsonal records: ${RC.prs}</text>${L.map((t,i)=>`<text x="20" y="${194+i*19}" font-size="14">${esc(t)}</text>`).join('')}</g></svg>`}
+function rsvg(){const k=K(),W=420,H=260,C=thc(),L=wrapTxt(RC.c,44,3),q=x=>x.replace(/class=(\w+)/g,'class="$1"');
+ return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><rect width="${W}" height="${H}" rx="20" fill="${C.bg}"/><rect x="10" y="10" width="${W-20}" height="${H-20}" rx="16" fill="${C.card}" stroke="${C.line}" stroke-width="1.5"/>${q((RC.n?CAT:CAT2).replace('<svg','<svg x="18" y="54" width="118" height="108"'))}<g font-family="-apple-system,Helvetica,Arial" fill="${C.fg}"><text x="24" y="38" font-size="20" font-weight="700">${esc(k.name)}${/s$/i.test(k.name)?"'":"'s"} week</text><text x="156" y="80" font-size="15">Sessions: <tspan font-weight="700">${RC.n}</tspan></text><text x="156" y="105" font-size="15">Sets: <tspan font-weight="700">${RC.sets}</tspan></text><text x="156" y="130" font-size="15">Volume: <tspan font-weight="700">${Math.round(RC.v)} ${S.unit}</tspan></text><text x="156" y="155" font-size="15">Purrsonal records: <tspan font-weight="700">${RC.prs}</tspan></text>${L.map((t,i)=>`<text x="24" y="${194+i*19}" font-size="13.5" fill="${C.mut}">${esc(t)}</text>`).join('')}</g></svg>`}
 function rcard(){showCard(rsvg(),'week.png')}
+function sessNote(d){const by={};S.sets.forEach(x=>by[x.d]=(by[x.d]||0)+x.w*x.r);const v=by[d]||0,o=Object.keys(by).filter(k=>k!=d).map(k=>by[k]),
+ best=Math.max(0,...o),avg=o.length?o.reduce((m,x)=>m+x,0)/o.length:0;
+ return msg(!o.length?'sFirst':v>best?'sBest':v>=avg?'sAbove':'sLight')}
 function scard(){const l=S.sets.filter(s=>s.d==day).sort((a,b)=>a.t-b.t);if(!l.length)return;
- const k=K(),W=420,q=x=>x.replace(/class=(\w+)/g,'class="$1"'),g={},ids=new Set();
+ const k=K(),W=420,C=thc(),q=x=>x.replace(/class=(\w+)/g,'class="$1"'),g={},ids=new Set();
  l.forEach(s=>(g[s.ex]=g[s.ex]||[]).push(s));
  const exs=Object.keys(g);exs.forEach(e=>PR(e).forEach(i=>ids.add(i)));
- const prs=l.filter(s=>ids.has(s.id)).length,v=Math.round(l.reduce((m,s)=>m+s.w*s.r,0));
+ const prs=l.filter(s=>ids.has(s.id)).length,v=Math.round(l.reduce((m,s)=>m+s.w*s.r,0)),cats=Math.round(v/(S.unit=='kg'?4.5:9.9));
  const dt=D(day).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+ const cmt=wrapTxt('“'+sessNote(day)+'”',48,3);
  const rows=exs.slice(0,12).map(e=>{const grp=[];g[e].forEach(s=>{const x=grp[grp.length-1];if(x&&x.w==s.w)x.r.push(s.r);else grp.push({w:s.w,r:[s.r]})});
-  const txt=grp.map(x=>f(x.w)+S.unit+'×'+x.r.join(',')).join(' · ');
-  return {e:e.length>26?e.slice(0,25)+'…':e,t:txt.length>34?txt.slice(0,33)+'…':txt}});
- if(exs.length>12)rows.push({e:'+'+(exs.length-12)+' more exercises',t:''});
- const H=Math.max(250,185+rows.length*26);
- const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><rect width="${W}" height="${H}" rx="18" fill="#fff6ec"/>${q(CAT.replace('<svg','<svg x="300" y="18" width="100" height="92"'))}<g font-family="-apple-system,Helvetica,Arial" fill="#3c2a28"><text x="20" y="34" font-size="19" font-weight="700">${esc(k.name)}${/s$/i.test(k.name)?"'":"'s"} workout</text><text x="20" y="56" font-size="13" fill="#7a5c58">${esc(dt)}</text><text x="20" y="82" font-size="14" font-weight="600">${l.length} sets · ${v} ${S.unit}${prs?' · '+prs+' PR'+(prs>1?'s':''):''}</text><line x1="20" y1="98" x2="290" y2="98" stroke="#e8cfc4" stroke-width="1.5"/>${rows.map((r,i)=>`<text x="20" y="${124+i*26}" font-size="13" font-weight="700">${esc(r.e)}</text><text x="400" y="${124+i*26}" font-size="13" text-anchor="end" fill="#6b4e4a">${esc(r.t)}</text>`).join('')}</g></svg>`;
+  const hasPr=g[e].some(s=>ids.has(s.id)),txt=grp.map(x=>f(x.w)+S.unit+'×'+x.r.join(',')).join(' · ');
+  return {e:e.length>24?e.slice(0,23)+'…':e,t:txt.length>32?txt.slice(0,31)+'…':txt,pr:hasPr}});
+ if(exs.length>12)rows.push({e:'+'+(exs.length-12)+' more exercises',t:'',pr:0});
+ const listY=148,cmtY=listY+rows.length*25+12,H=Math.max(270,cmtY+cmt.length*18+18);
+ const pawMini=`<g fill="${bc()}" stroke="#3c2a28" stroke-width="1.2"><ellipse cx="0" cy="3" rx="3.4" ry="2.7"/><circle cx="-4.2" cy="-.8" r="1.3"/><circle cx="-1.5" cy="-3.4" r="1.3"/><circle cx="1.5" cy="-3.4" r="1.3"/><circle cx="4.2" cy="-.8" r="1.3"/></g>`;
+ const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><rect width="${W}" height="${H}" rx="20" fill="${C.bg}"/><rect x="10" y="10" width="${W-20}" height="${H-20}" rx="16" fill="${C.card}" stroke="${C.line}" stroke-width="1.5"/>${q(CAT.replace('<svg','<svg x="298" y="18" width="98" height="90"'))}<g font-family="-apple-system,Helvetica,Arial" fill="${C.fg}"><text x="24" y="38" font-size="19" font-weight="700">${esc(k.name)}${/s$/i.test(k.name)?"'":"'s"} workout</text><text x="24" y="58" font-size="12.5" fill="${C.mut}">${esc(dt)}</text><rect x="24" y="70" width="268" height="44" rx="11" fill="${C.input}" stroke="${C.line}"/><text x="34" y="88" font-size="13" font-weight="700" fill="${C.acc}">${l.length} sets · ${v} ${S.unit}${prs?' · '+prs+' PR'+(prs>1?'s':''):''}</text><text x="34" y="105" font-size="12" fill="${C.mut}">≈ ${cats} cat${cats==1?'':'s'} worth of weight</text><line x1="24" y1="126" x2="396" y2="126" stroke="${C.line}" stroke-width="1.2"/>${rows.map((r,i)=>`<text x="24" y="${listY+i*25}" font-size="13" font-weight="700">${esc(r.e)}</text>${r.pr?`<g transform="translate(${388-r.t.length*6.8},${listY+i*25-4})">${pawMini}</g>`:''}<text x="396" y="${listY+i*25}" font-size="12.5" text-anchor="end" fill="${C.mut}">${esc(r.t)}</text>`).join('')}<line x1="24" y1="${cmtY-10}" x2="396" y2="${cmtY-10}" stroke="${C.line}" stroke-width="1.2"/>${cmt.map((t,i)=>`<text x="24" y="${cmtY+8+i*18}" font-size="12.5" font-style="italic" fill="${C.fg}">${esc(t)}</text>`).join('')}</g></svg>`;
  showCard(svg,'workout-'+day+'.png')}
 const treats=()=>earned()+Math.floor((S.lzc||0)/10)+(S.gift||0)-(S.spent||0);
 const meow=t=>t.replace(/[A-Za-z']+/g,w=>['mew','mrrp','meow','prrr','mrrrow','nya'][w.length%6]);
@@ -206,7 +213,7 @@ function sh(f){if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.
 function bkx(){S.lb=iso(new Date());put();sh(new File([JSON.stringify({app:'fitkit',v:1,saved:new Date().toISOString(),data:S})],'fitkit-backup-'+S.lb+'.json',{type:'application/json'}));R()}
 function bki(f){if(!f)return;f.text().then(t=>{try{const o=JSON.parse(t),d=o.data||o;if(!Array.isArray(d.sets)||!d.cats)throw 0;
  if(!confirm('Restore this backup? It replaces everything in the app ('+d.sets.length+' sets). A safety copy of the current data is kept.'))return;
- localStorage.liftlog_pre_restore=JSON.stringify(S);S=d;S.rest??=90;S.routines??=[];S.cat??={name:'Whiskers',coat:'#f2a65a',acc:''};document.documentElement.dataset.t=S.theme||'pink';put();R();alert('Backup restored.')}catch(e){alert('That file is not a FitKit backup.')}})}
+ localStorage.liftlog_pre_restore=JSON.stringify(S);S=d;S.rest??=90;S.routines??=[];S.body??=[];S.cat??={name:'Whiskers',coat:'#f2a65a',acc:''};document.documentElement.dataset.t=S.theme||'pink';put();R();alert('Backup restored.')}catch(e){alert('That file is not a FitKit backup.')}})}
 let lz=null;
 function lzx(){if(lz){S.lzc=(S.lzc||0)+lz.n;put()}const o=document.getElementById('lz');if(o)o.remove();lz=null;R()}
 function laser(){if(lz)return;const W=innerWidth,H=innerHeight,o=document.createElement('div');o.id='lz';o.style.cssText='position:fixed;inset:0;background:var(--bg);z-index:25;touch-action:none';
@@ -230,8 +237,8 @@ Back:['Deadlift','Barbell Row','Pull Up','Lat Pulldown','Seated Cable Row'],
 Legs:['Barbell Squat','Front Squat','Leg Press','Romanian Deadlift','Leg Extension','Leg Curl','Standing Calf Raise'],
 Abs:['Crunch','Hanging Leg Raise','Plank']}};
 const put=()=>localStorage.liftlog=JSON.stringify(S);
-S.rest??=90;S.routines??=[];S.cat??={name:'Whiskers',coat:'#f2a65a',acc:''};document.documentElement.dataset.t=S.theme||'pink';
-let hop=0,RC={},rord=0,rmode=-1,rg=3,te=0,tab='w',day=iso(new Date()),ex=null,pick=0,sub='t',met='m',sel=null,w='',r='',pr=0,mon=new Date();
+S.rest??=90;S.routines??=[];S.body??=[];S.cat??={name:'Whiskers',coat:'#f2a65a',acc:''};document.documentElement.dataset.t=S.theme||'pink';
+let hop=0,RC={},rord=0,rmode=-1,rg=3,bm='bw',bmg=3,te=0,tab='w',day=iso(new Date()),ex=null,pick=0,sub='t',met='m',sel=null,w='',r='',pr=0,mon=new Date();
 
 function PR(e){const best={},ids=new Set();
  S.sets.filter(s=>s.ex==e).sort((a,b)=>a.d.localeCompare(b.d)||a.t-b.t).forEach(s=>{
@@ -301,7 +308,7 @@ function catKey(e){
 const catIcon=e=>`<span class="excat" aria-hidden="true">${tint(EX_CATS[catKey(e)])}</span>`;
 
 function R(){skin();
- $('#app').innerHTML=pick==4?cpv():pick==3?rev():pick==2?rtv():pick?pk():ex!==null?xv():tab=='w'?wk():tab=='c'?cl():tab=='p'?rcv():tab=='k'?cafe():st();
+ $('#app').innerHTML=pick==5?bmv():pick==4?cpv():pick==3?rev():pick==2?rtv():pick?pk():ex!==null?xv():tab=='w'?wk():tab=='c'?cl():tab=='p'?rcv():tab=='k'?cafe():st();
  {const nv=pick||ex!==null?0:1;$('.nav').style.display=nv?'flex':'none';const r=$('#rt');r.style.bottom=nv?'calc(70px + env(safe-area-inset-bottom))':'calc(14px + env(safe-area-inset-bottom))';r.style.right=nv?'88px':'14px'}
  document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==tab))}
 function go(n){const d=D(day);d.setDate(d.getDate()+n);day=iso(d);R()}
@@ -363,18 +370,9 @@ function hs(){const p=PR(ex),m={};S.sets.filter(s=>s.ex==ex).forEach(s=>(m[s.d]=
  return ds.map(d=>`<div class=card><b>${D(d).toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</b>`
   +m[d].sort((a,b)=>a.t-b.t).map(s=>`<div class=row><span>${f(s.w)} ${S.unit} × ${s.r}</span><span></span><span>${p.has(s.id)?PAW:''}</span></div>`).join('')+'</div>').join('')}
 
-function gr(){
-  const m={};
-  const cut=rg?iso(new Date(Date.now()-rg*30.4*864e5)):'';
-  S.sets.filter(s=>s.ex==ex&&s.d>=cut).forEach(s=>{
-    const v=met=='m'?s.w:met=='e'?(s.r<2?s.w:s.w*(1+s.r/30)):s.w*s.r;
-    m[s.d]=met=='v'?(m[s.d]||0)+v:Math.max(m[s.d]||0,v)
-  });
-  const labels={m:'Max weight',e:'Estimated 1RM',v:'Training volume'};
-  const unit=met=='v'?S.unit+'·reps':S.unit;
-  const seg=`<div class=seg>${[['m','Max weight'],['e','Est. 1RM'],['v','Volume']].map(([k,l])=>`<button class="${met==k?'on':''}" onclick="met='${k}';R()">${l}</button>`).join('')}</div>`;
+function lineChart(m,title,unit,aria){
   const ks=Object.keys(m).sort();
-  if(!ks.length)return seg+nap('No data yet. The cat is napping.');
+  if(!ks.length)return nap('No data yet. The cat is napping.');
   const vs=ks.map(k=>m[k]),lo=Math.min(...vs),hi=Math.max(...vs);
   const W=360,H=220,L=42,R=12,T=16,B=38,innerW=W-L-R,innerH=H-T-B;
   const pad=(hi-lo)*.12||Math.max(1,hi*.08),min=Math.max(0,lo-pad),max=hi+pad;
@@ -390,10 +388,22 @@ function gr(){
   const dates=dateLabels.map(i=>`<text x="${X(i)}" y="${H-12}" text-anchor="${i===0?'start':i===ks.length-1?'end':'middle'}" fill="var(--mut)" font-size="10">${shortDate(ks[i])}</text>`).join('');
   const line=vs.map((v,i)=>`${X(i)},${Y(v)}`).join(' ');
   const points=vs.map((v,i)=>`<circle class="graph-point" cx="${X(i)}" cy="${Y(v)}" r="4" fill="var(--acc)" stroke="var(--input)" stroke-width="2"><title>${shortDate(ks[i])}: ${fmt(v)} ${unit}</title></circle>`).join('');
-  return seg+`<div class=graph-wrap><div class=graph-legend><b>${labels[met]}</b><span>${ks.length} training ${ks.length===1?'day':'days'} · ${unit}</span></div>
-  <svg class=graph-svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${labels[met]} progression for ${esc(ex)}">
+  return `<div class=graph-wrap><div class=graph-legend><b>${title}</b><span>${ks.length} ${ks.length===1?'entry':'entries'} · ${unit}</span></div>
+  <svg class=graph-svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${aria}">
   ${grid}<polyline fill="none" stroke="var(--acc)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="${line}"/>${points}${dates}</svg>
   <div class=graph-legend><span>First: ${shortDate(ks[0])}</span><b>Latest: ${fmt(vs[vs.length-1])} ${unit}</b></div></div>`;
+}
+function gr(){
+  const m={};
+  const cut=rg?iso(new Date(Date.now()-rg*30.4*864e5)):'';
+  S.sets.filter(s=>s.ex==ex&&s.d>=cut).forEach(s=>{
+    const v=met=='m'?s.w:met=='e'?(s.r<2?s.w:s.w*(1+s.r/30)):s.w*s.r;
+    m[s.d]=met=='v'?(m[s.d]||0)+v:Math.max(m[s.d]||0,v)
+  });
+  const labels={m:'Max weight',e:'Estimated 1RM',v:'Training volume'};
+  const unit=met=='v'?S.unit+'·reps':S.unit;
+  const seg=`<div class=seg>${[['m','Max weight'],['e','Est. 1RM'],['v','Volume']].map(([k,l])=>`<button class="${met==k?'on':''}" onclick="met='${k}';R()">${l}</button>`).join('')}</div>`;
+  return seg+lineChart(m,labels[met],unit,`${labels[met]} progression for ${esc(ex)}`);
 }
 
 function cl(){const y=mon.getFullYear(),m=mon.getMonth(),off=(new Date(y,m,1).getDay()+6)%7,n=new Date(y,m+1,0).getDate(),has=new Set(S.sets.map(s=>s.d));
@@ -423,8 +433,26 @@ function lastCard(){const o=S.sets.filter(s=>s.ex==ex&&s.d<day);if(!o.length)ret
 function noteCard(){const v=(S.rt||{})[ex],nt=(S.notes||{})[ex]||'';
  return `<details class=card ${nt?'open':''}><summary>Notes & rest timer</summary><textarea rows=2 placeholder="e.g. seat position 4" onchange="S.notes=S.notes||{};S.notes[ex]=this.value;put()">${esc(nt)}</textarea><div class=mut>Rest timer for this exercise</div><select onchange="setrt(this.value)"><option value="">Default (${S.rest?S.rest+' s':'off'})</option>${[0,30,60,90,120,180,240,300].map(x=>`<option value="${x}" ${v===x?'selected':''}>${x?x+' s':'Off'}</option>`).join('')}</select></details>`}
 function setrt(v){S.rt=S.rt||{};if(v==='')delete S.rt[ex];else S.rt[ex]=+v;put()}
+const BM=[['bw','Bodyweight',1],['waist','Waist',0],['chest','Chest',0],['arms','Arms',0],['thighs','Thighs',0],['hips','Hips',0]];
+const bmu=w=>w?S.unit:(S.unit=='kg'?'cm':'in');
+function bmsv(){const d=$('#bmd').value||iso(new Date()),o={d};let ok=0;
+ BM.forEach(([k])=>{const v=parseFloat(($('#bm_'+k).value||'').replace(',','.'));if(v>0){o[k]=f(v);ok=1}});
+ if(!ok)return alert('Enter at least one measurement.');
+ const i=S.body.findIndex(x=>x.d==d);if(i>=0)S.body[i]=o;else S.body.push(o);
+ S.body.sort((a,b)=>a.d.localeCompare(b.d));put();R()}
+function bmdel(d){if(confirm('Delete measurements for '+d+'?')){S.body=S.body.filter(x=>x.d!=d);put();R()}}
+function bmv(){const cur=S.body.find(x=>x.d==day)||{},last=S.body[S.body.length-1]||{},cut=bmg?iso(new Date(Date.now()-bmg*30.4*864e5)):'',m={};
+ const meta=BM.find(x=>x[0]==bm)||BM[0];
+ S.body.filter(x=>x.d>=cut&&x[bm]>0).forEach(x=>m[x.d]=x[bm]);
+ return `<div class=hd><button onclick="pick=0;R()">‹ Back</button><b>Body measurements</b><span></span></div>
+ <div class=card>Date<input id=bmd type=date value="${day}" style="margin:4px 0 8px"><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${BM.map(([k,l,w])=>`<div><span class=mut style="font-size:13px">${l} (${bmu(w)})</span><input id="bm_${k}" inputmode=decimal placeholder="${last[k]?f(last[k]):''}" value="${cur[k]?f(cur[k]):''}"></div>`).join('')}</div><button class=pri style="width:100%;margin-top:10px" onclick="bmsv()">Save measurements</button></div>
+ <div class=seg style="margin:10px 0">${BM.slice(0,3).map(([k,l])=>`<button class="${bm==k?'on':''}" onclick="bm='${k}';R()">${l}</button>`).join('')}</div>
+ <div class=seg style="margin-bottom:10px">${BM.slice(3).map(([k,l])=>`<button class="${bm==k?'on':''}" onclick="bm='${k}';R()">${l}</button>`).join('')}</div>
+ <div class=seg style="margin-bottom:10px">${[[1,'1M'],[3,'3M'],[6,'6M'],[12,'1Y'],[0,'All']].map(([k,l])=>`<button class="${bmg==k?'on':''}" onclick="bmg=${k};R()">${l}</button>`).join('')}</div>`
+ +lineChart(m,meta[1],bmu(meta[2]),meta[1]+' progression')
+ +([...S.body].reverse().map(x=>`<div class=card><div class=hd><b>${D(x.d).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short',year:'numeric'})}</b><button onclick="bmdel('${x.d}')">✕</button></div><div class=mut style="font-size:13px;margin-top:4px">${BM.filter(([k])=>x[k]>0).map(([k,l,w])=>`${l}: <b style="color:var(--fg)">${f(x[k])} ${bmu(w)}</b>`).join(' · ')}</div></div>`).join('')||nap('No measurements yet. Log your first check-in above.'))}
 function rcv(){const g={};S.sets.forEach(s=>(g[s.ex]=g[s.ex]||[]).push(s));
- return '<h2>Records</h2>'+(Object.keys(g).sort().map(e=>{const a=g[e],o=s=>s.r<2?s.w:s.w*(1+s.r/30),
+ return `<div class=hd><h2>Records</h2><button onclick="pick=5;R()">Body (${S.body.length})</button></div>`+(Object.keys(g).sort().map(e=>{const a=g[e],o=s=>s.r<2?s.w:s.w*(1+s.r/30),
   h=a.reduce((m,s)=>s.w>m.w||(s.w==m.w&&s.r>m.r)?s:m),b=a.reduce((m,s)=>o(s)>o(m)?s:m),
   rr=[1,3,5,8,10].map(n=>{const m=Math.max(0,...a.filter(s=>s.r==n).map(s=>s.w));return m?n+'RM '+f(m):''}).filter(Boolean).join(' · ');
   return `<div class=card onclick="op(U('${A(e)}'))"><b class=exname>${catIcon(e)}${esc(e)}</b><div class=row><span>Heaviest</span><span>${f(h.w)} ${S.unit} × ${h.r}</span><span class=mut>${h.d}</span></div><div class=row><span>Est. 1RM</span><span>${f(o(b))} ${S.unit}</span><span class=mut>${b.d}</span></div>${rr?`<div class=mut style="font-size:13px">${rr}</div>`:''}</div>`}).join('')||nap('No records yet. Log a few sets!'))}
@@ -474,7 +502,7 @@ function tick(){const e=$('#rt'),l=Math.ceil((te-Date.now())/1e3);
 setInterval(()=>te&&tick(),500);
 function bk(){const k='liftlog_bk_'+iso(new Date());if(!localStorage[k]&&S.sets.length){localStorage[k]=JSON.stringify(S);
  Object.keys(localStorage).filter(x=>x.startsWith('liftlog_bk_')).sort().slice(0,-7).forEach(x=>localStorage.removeItem(x))}}
-function rst(k){if(confirm('Restore the backup from '+k.slice(11)+'? Current data will be replaced.')){S=JSON.parse(localStorage[k]);S.rest??=90;S.routines??=[];put();R()}}
+function rst(k){if(confirm('Restore the backup from '+k.slice(11)+'? Current data will be replaced.')){S=JSON.parse(localStorage[k]);S.rest??=90;S.routines??=[];S.body??=[];put();R()}}
 function exp(){S.lx=iso(new Date());put();const q=s=>/[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;
  const csv='Date,Exercise,Category,Weight ('+(S.unit=='kg'?'kgs':'lbs')+'),Reps,Distance,Distance Unit,Time,Comment\n'
  +[...S.sets].sort((a,b)=>a.d.localeCompare(b.d)||a.t-b.t).map(s=>[s.d,q(s.ex),q(catOf(s.ex)),s.w,s.r,'','','',''].join(',')).join('\n')+'\n';
