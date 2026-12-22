@@ -327,10 +327,11 @@ function xv(){const T={t:tr,h:hs,g:gr}[sub]();
 function tr(){
  const l=S.sets.filter(s=>s.ex==ex&&s.d==day).sort((a,b)=>a.t-b.t),p=PR(ex);
  const fld=(k,n,v)=>`<div class=mut>${n}</div><div class=st><button onclick="adj('${k}',-1)">−</button><input inputmode=decimal value="${v}" oninput="${k}=this.value"><button onclick="adj('${k}',1)">+</button></div>`;
- return noteCard()+`<div class=card>${fld('w','Weight ('+S.unit+')',w)}${fld('r','Reps',r)}
- <div class=seg><button class=pri onclick="sv()">${sel?'Update':'Save'}</button>${sel?'<button onclick="dl()">Delete</button>':''}<button onclick="cr()">Clear</button></div>
+ return lastCard()+noteCard()+`<div class=card>${fld('w','Weight ('+S.unit+')',w)}${fld('r','Reps',r)}
+ <div class=seg><button class=pri onclick="sv()">${sel?'Update':'Save'}</button>${sel?'<button onclick="dl()">Delete</button>':''}<button onclick="cr()">Clear</button></div>${!sel&&l.length?`<button style="width:100%;margin-top:8px" onclick="again()">Same again · ${f(l[l.length-1].w)} ${S.unit} × ${l[l.length-1].r}</button>`:''}
  ${pr?'<p>'+PAW+' '+say(msg('pr'),1)+'</p>':''}</div>`
  +l.map((s,i)=>`<div class="row card" style="${sel==s.id?'outline:2px solid var(--acc)':''}" onclick="se('${s.id}')"><span class=mut>${i+1}</span><span>${f(s.w)} ${S.unit} × ${s.r}</span><span>${p.has(s.id)?PAW:''}</span></div>`).join('')+(l.length?`<button style="width:100%;color:#e5484d" onclick="dx(ex,1)">Delete exercise from this day</button>`:'')}
+function again(){const l=S.sets.filter(s=>s.ex==ex&&s.d==day).sort((a,b)=>a.t-b.t),x=l[l.length-1];if(!x)return;sel=null;w=''+f(x.w);r=''+x.r;sv()}
 function adj(k,sg){const cur=parseFloat((k=='w'?w:r).replace(',','.'))||0,v=Math.max(0,cur+sg*(k=='w'?S.step:1));if(k=='w')w=''+f(v);else r=''+v;R()}
 function se(id){sel=id;const s=S.sets.find(s=>s.id==id);w=''+f(s.w);r=''+s.r;pr=0;R()}
 function cr(){sel=null;w='';r='';pr=0;R()}
@@ -395,6 +396,11 @@ function rtv(){const l=S.sets.filter(s=>s.d==day);
 const lw=n=>{const l=S.sets.filter(q=>q.ex==n).sort((a,b)=>a.d.localeCompare(b.d)||a.t-b.t).pop();return l?l.w:0};
 const pe=n=>rmode>=0?radd(n):op(n);
 function rnew(){const n=(prompt('Routine name')||'').trim();if(!n)return;S.routines.push({name:n,items:[]});put();rmode=S.routines.length-1;pick=3;R()}
+function lastCard(){const o=S.sets.filter(s=>s.ex==ex&&s.d<day);if(!o.length)return '';
+ const d=o.reduce((m,s)=>s.d>m?s.d:m,''),l=o.filter(s=>s.d==d).sort((a,b)=>a.t-b.t),g=[];
+ l.forEach(s=>{const x=g[g.length-1];if(x&&x.w==s.w)x.r.push(s.r);else g.push({w:s.w,r:[s.r]})});
+ const n=Math.round((D(day)-D(d))/864e5),b=o.reduce((m,s)=>s.w>m.w||(s.w==m.w&&s.r>m.r)?s:m);
+ return `<div class=card><div class=mut style="font-size:13px">Last time · ${D(d).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'})} (${n} day${n==1?'':'s'} ago)</div><div style="margin-top:2px"><b>${g.map(x=>f(x.w)+' '+S.unit+' × '+x.r.join(', ')).join(' · ')}</b></div><div class=mut style="font-size:13px;margin-top:2px">Best so far: ${f(b.w)} ${S.unit} × ${b.r}</div></div>`}
 function noteCard(){const v=(S.rt||{})[ex],nt=(S.notes||{})[ex]||'';
  return `<details class=card ${nt?'open':''}><summary>Notes &amp; rest timer</summary><textarea rows=2 placeholder="e.g. seat position 4" onchange="S.notes=S.notes||{};S.notes[ex]=this.value;put()">${esc(nt)}</textarea><div class=mut>Rest timer for this exercise</div><select onchange="setrt(this.value)"><option value="">Default (${S.rest?S.rest+' s':'off'})</option>${[0,30,60,90,120,180,240,300].map(x=>`<option value="${x}" ${v===x?'selected':''}>${x?x+' s':'Off'}</option>`).join('')}</select></details>`}
 function setrt(v){S.rt=S.rt||{};if(v==='')delete S.rt[ex];else S.rt[ex]=+v;put()}
