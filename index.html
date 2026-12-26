@@ -31,7 +31,7 @@ textarea{margin:6px 0}
 .mut{color:var(--mut)}.seg{display:flex;gap:6px}.seg button{flex:1}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}.cal button{padding:8px 0;background:none;color:var(--fg)}.cal .on{background:var(--acc);color:var(--on,#fff)}
 summary{padding:6px 0;cursor:pointer}
-.rt{position:fixed;left:14px;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));background:var(--acc);color:var(--on,#fff);border-radius:12px;padding:8px 10px;align-items:center;gap:5px;z-index:12;box-shadow:0 6px 20px #0004}.rt b{flex:1;font-size:19px;font-variant-numeric:tabular-nums;min-width:44px}.rt button{background:#ffffff33;color:#fff;padding:6px 8px;font-size:12.5px;border-radius:9px;white-space:nowrap}.rt .lzbtn{padding:6px 8px;display:inline-flex;align-items:center;justify-content:center}.rt .lzdot{width:10px;height:10px;border-radius:50%;background:#ff2d2d;box-shadow:0 0 6px #fff,0 0 8px #ff2d2d;display:inline-block}
+.rt{position:fixed;left:14px;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));background:var(--acc);color:var(--on,#fff);border-radius:12px;padding:8px 10px;align-items:center;gap:5px;z-index:12;box-shadow:0 6px 20px #0004}.rt .rtlbl{font-size:11.5px;font-weight:700;opacity:.9;white-space:nowrap}.rt b{flex:1;font-size:19px;font-variant-numeric:tabular-nums;min-width:44px}.rt button{background:#ffffff33;color:#fff;padding:6px 8px;font-size:12.5px;border-radius:9px;white-space:nowrap}.rt .lzbtn{padding:6px 8px;display:inline-flex;align-items:center;justify-content:center}.rt .lzdot{width:10px;height:10px;border-radius:50%;background:#ff2d2d;box-shadow:0 0 6px #fff,0 0 8px #ff2d2d;display:inline-block}
 .cat{width:130px}.cat2{width:100px}
 .excat{display:inline-grid;place-items:center;width:38px;height:38px;margin-right:8px;border-radius:11px;background:color-mix(in srgb,var(--acc) 13%,var(--input));border:1px solid color-mix(in srgb,var(--line) 80%,transparent);box-shadow:inset 0 1px 0 #fff6;vertical-align:middle;flex:none}.excat svg{width:33px;height:33px;display:block}
 .exname{display:inline-flex;align-items:center;gap:2px}
@@ -121,6 +121,7 @@ function migrateState(raw){
   s.own=Array.isArray(s.own)?s.own:[];
   s.vdays=Array.isArray(s.vdays)?s.vdays:[];
   s.cat=Object.assign({name:'Whiskers',coat:'#f2a65a',acc:'',pers:'',pose:'auto',quiet:0},s.cat||{});
+  s.done=(s.done&&typeof s.done=='object')?s.done:{};
   return s;
 }
 
@@ -205,9 +206,9 @@ const EX_CATS={
   dbpress:`<svg viewBox="0 0 48 48" stroke="#3c2a28" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${L('M15 37q-6-1-5-7',3.0)}<ellipse cx="24" cy="32" rx="7.5" ry="8" fill="#f2a65a"/>${L('M20 39v5M28 39v5',4.0)}${H(24,20)}${L('M17 27l-5-7 2-9M31 27l5-7-2-9',3.6)}${DB(14,10)}${DB(34,10)}<circle cx="14" cy="10" r="2" fill="#f2a65a"/><circle cx="34" cy="10" r="2" fill="#f2a65a"/></svg>`,
   latraise:`<svg viewBox="0 0 48 48" stroke="#3c2a28" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${L('M15 37q-6-1-5-7',3.0)}<ellipse cx="24" cy="32" rx="7.5" ry="8" fill="#f2a65a"/>${L('M20 39v5M28 39v5',4.0)}${H(24,20)}${L('M17 26L7 22M31 26l10-4',3.6)}${DB(6,22)}${DB(42,22)}<circle cx="7" cy="22" r="2" fill="#f2a65a"/><circle cx="41" cy="22" r="2" fill="#f2a65a"/></svg>`,
   facepull:`<svg viewBox="0 0 48 48" stroke="#3c2a28" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M43 5v39M38 8h5" fill="none" stroke="#6d6875" stroke-width="3"/><path d="M42 9L33 18" fill="none" stroke="#4a4e69" stroke-width="1.5"/>${L('M15 37q-6-2-5-8',3.0)}<ellipse cx="22" cy="32" rx="8" ry="8.5" fill="#f2a65a"/>${L('M18 40v4M26 40v4',4.0)}${H(22,17)}${L('M27 27l6-8',3.8)}<circle cx="33" cy="18.5" r="2.4" fill="#f2a65a"/></svg>`,
-  pushdown:`<svg viewBox="0 0 48 48" stroke="#3c2a28" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M41 6v38M35 6h7" fill="none" stroke="#6d6875" stroke-width="3"/><path d="M35 6v20" fill="none" stroke="#6d6875" stroke-width="1.5"/>${L('M12 36q-5-2-4-8',3.0)}<ellipse cx="19" cy="31" rx="7" ry="8" fill="#f2a65a"/>${L('M16 38v6M22 38v6',3.8)}${H(19,19)}${L('M23 26l3 5h8',3.5)}<path d="M31 26h7" fill="none" stroke="#4a4e69" stroke-width="2.4"/><circle cx="34.5" cy="26" r="2.1" fill="#f2a65a"/></svg>`,
+  pushdown:`<svg viewBox="0 0 48 48" stroke="#3c2a28" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M41 6v38M35 6h7" fill="none" stroke="#6d6875" stroke-width="3"/><path d="M35 6v19" fill="none" stroke="#6d6875" stroke-width="1.5"/><ellipse cx="19" cy="31" rx="7" ry="8" fill="#f2a65a"/>${L('M16 38v6M22 38v6',3.8)}${H(19,19)}${L('M23 27l3 4h7',3.4)}<path d="M31 25h7" fill="none" stroke="#4a4e69" stroke-width="2.4"/><circle cx="34.5" cy="25" r="2.1" fill="#f2a65a"/></svg>`,
   skull:`<svg viewBox="0 0 48 48" stroke="#3c2a28" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 36h30M13 36v5M35 36v5" fill="none" stroke="#6d6875" stroke-width="2.5"/>${L('M12 32q-5 0-5-5',3.0)}<ellipse cx="22" cy="31" rx="9" ry="4.8" fill="#f2a65a"/>${L('M15 35l-2 5M28 35l2 5',3.5)}${H(34,28)}${L('M26 27v-8l10-3',3.5)}<path d="M31 16h10" fill="none" stroke="#4a4e69" stroke-width="2.3"/><rect x="31" y="13.5" width="2.2" height="5" rx=".6" fill="#555"/><rect x="39" y="13.5" width="2.2" height="5" rx=".6" fill="#555"/><circle cx="36" cy="16" r="2" fill="#f2a65a"/></svg>`,
-  bench:`<svg viewBox="0 0 48 48" stroke="#3c2a28" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 36h32M12 36v5M36 36v5" fill="none" stroke="#6d6875" stroke-width="2.5"/>${L('M12 32q-5 0-5-5',3.0)}<ellipse cx="23" cy="31" rx="10" ry="5" fill="#f2a65a"/>${L('M16 35l-2 5M30 35l2 5',3.5)}${H(36,28)}${L('M20 27V14M27 27V14',3.8)}<circle cx="20" cy="14" r="2.1" fill="#f2a65a"/><circle cx="27" cy="14" r="2.1" fill="#f2a65a"/><path d="M8 14h31" fill="none" stroke="#4a4e69" stroke-width="2.5"/><rect x="10" y="9" width="3.5" height="10" rx="1" fill="#555"/><rect x="33.5" y="9" width="3.5" height="10" rx="1" fill="#555"/></svg>`,
+  bench:`<svg viewBox="0 0 48 48" stroke="#3c2a28" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 36h32M12 36v5M36 36v5" fill="none" stroke="#6d6875" stroke-width="2.5"/><ellipse cx="23" cy="31" rx="10" ry="5" fill="#f2a65a"/>${L('M16 35l-2 5M29 35l2 5',3.5)}${H(36,28)}${L('M20 27V14M27 27V14',3.8)}<circle cx="20" cy="14" r="2.1" fill="#f2a65a"/><circle cx="27" cy="14" r="2.1" fill="#f2a65a"/><path d="M8 14h31" fill="none" stroke="#4a4e69" stroke-width="2.5"/><rect x="10" y="9" width="3.5" height="10" rx="1" fill="#555"/><rect x="33.5" y="9" width="3.5" height="10" rx="1" fill="#555"/></svg>`,
   incline:`<svg viewBox="0 0 48 48" stroke="#3c2a28" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 42L24 30M5 42h10" fill="none" stroke="#6d6875" stroke-width="3"/>${L('M12 38l-3 5M16 39l-1 4',3.6)}<ellipse cx="19" cy="34" rx="9" ry="4.5" fill="#f2a65a" transform="rotate(-35 19 34)"/>${H(30,25)}${L('M22 30L24 17',3.8)}<circle cx="24" cy="13" r="5" fill="#555"/><circle cx="24" cy="13" r="1.6" fill="#f2a65a"/></svg>`,
   fly:`<svg viewBox="0 0 48 48" stroke="#3c2a28" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${L('M14 37q-6-1-5-7',3.0)}<ellipse cx="24" cy="32" rx="7.5" ry="8" fill="#f2a65a"/>${L('M20 39v5M28 39v5',4.0)}${H(24,20)}${L('M17 27q-8-2-9-9M31 27q8-2 9-9',3.6)}${DB(8,17)}${DB(40,17)}<circle cx="8" cy="17" r="2" fill="#f2a65a"/><circle cx="40" cy="17" r="2" fill="#f2a65a"/></svg>`,
   pushup:`<svg viewBox="0 0 48 48" stroke="#3c2a28" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 39h40" fill="none" stroke="#f472b6" stroke-width="2.5"/>${L('M9 32q-5-1-4-6',3.0)}<ellipse cx="21" cy="30" rx="10" ry="4.6" transform="rotate(-10 21 30)" fill="#f2a65a"/>${L('M12 32l-4 6h4',3.5)}${H(35,26)}${L('M29 31v7M34 31v7',3.5)}</svg>`,
@@ -415,13 +416,20 @@ function wk(){
   const names=Object.keys(g);
   return homeCard()+`<div class=hd><button aria-label="Previous day" onclick="go(-1)">‹</button><input aria-label="Workout date" type=date value="${day}" onchange="day=this.value||day;R()" style="text-align:center"><button aria-label="Next day" onclick="go(1)">›</button></div><div class=mut style="text-align:center;font-size:13px;margin-top:4px">${dlabel()}</div><div class=seg style="margin-top:10px"><button onclick="pick=2;R()">Routines</button><button onclick="pick=4;R()">Copy day</button>${names.length>1?`<button class="${rord?'on':''}" onclick="rord=!rord;R()">${rord?'Done reordering':'Reorder'}</button>`:''}</div>`
   +(names.map((e,k)=>{
-    const p=PR(e);
-    const card=`<div class=card data-k="${k}" onclick="if(!mv&&!rord)op(U('${A(e)}'))"><div class=ttl><b class=exname>${catIcon(e)}${esc(e)}</b><span class=mut style="font-size:13px">${esc(catOf(e))}</span>${rord?`<span><button aria-label="Move up" onclick="event.stopPropagation();mvx(${k},-1)">▲</button> <button aria-label="Move down" onclick="event.stopPropagation();mvx(${k},1)">▼</button></span>`:`<button class=qlog title="Log another set" onclick="event.stopPropagation();qlog(U('${A(e)}'))">+1 set</button>`}</div>${S.notes&&S.notes[e]?`<div class=mut style="font-size:13px">${esc(S.notes[e])}</div>`:''}${paws(g[e].filter(x=>!x.wu).length)}`
+    const p=PR(e),done=!!(S.done&&S.done[day]&&S.done[day][e]);
+    const card=`<div class=card data-k="${k}" style="${done?'opacity:.72;':''}" onclick="if(!mv&&!rord)op(U('${A(e)}'))"><div class=ttl><button type=button aria-pressed="${done}" aria-label="Mark ${esc(e)} ${done?'incomplete':'complete'}" onclick="event.stopPropagation();togDone(U('${A(e)}'))" style="width:28px;height:28px;padding:0;border-radius:8px;display:inline-grid;place-items:center;flex:none;background:${done?'var(--acc)':'var(--input)'};color:${done?'var(--on,#fff)':'var(--mut)'};border:1px solid ${done?'var(--acc)':'var(--line)'}">${done?'✓':''}</button><b class=exname style="${done?'text-decoration:line-through;opacity:.85':''}">${catIcon(e)}${esc(e)}</b><span class=mut style="font-size:13px">${esc(catOf(e))}</span>${rord?`<span><button aria-label="Move up" onclick="event.stopPropagation();mvx(${k},-1)">▲</button> <button aria-label="Move down" onclick="event.stopPropagation();mvx(${k},1)">▼</button></span>`:`<button class=qlog title="Log another set" onclick="event.stopPropagation();qlog(U('${A(e)}'))">+1 set</button>`}</div>${S.notes&&S.notes[e]?`<div class=mut style="font-size:13px">${esc(S.notes[e])}</div>`:''}${paws(g[e].filter(x=>!x.wu).length)}`
     +g[e].map((s,i)=>`<div class=row><span class=mut>${i+1}</span><span>${f(s.w)} ${S.unit} × ${s.r}</span><span>${p.has(s.id)?pawSvg(18):''}</span></div>`).join('')+'</div>';
     return swWrap(card,'Remove','',{ts:'ontouchstart="sws(event)"',tm:'ontouchmove="swm(event,0)"',te:`ontouchend="swn(event,()=>dx(U('${A(e)}')))"`});
   }).join('')
   ||'<div class=mut style="text-align:center;margin-top:40px">'+CAT+'<p>No workout logged. The cat is napping.<br>Tap + to add an exercise.</p></div>')
   +sessCard()+'<button class=fab aria-label="Add exercise" onclick="rmode=-1;pq=\'\';pick=1;R()">+</button>';
+}
+function togDone(e){
+  S.done=S.done||{};S.done[day]=S.done[day]||{};
+  S.done[day][e]=S.done[day][e]?0:1;
+  if(!S.done[day][e])delete S.done[day][e];
+  if(!Object.keys(S.done[day]).length)delete S.done[day];
+  put();R();
 }
 function mvx(k,d){
   const g={};S.sets.filter(s=>s.d==day).sort((a,b)=>a.t-b.t).forEach(s=>(g[s.ex]=g[s.ex]||[]).push(s));
@@ -550,9 +558,9 @@ function dl(){if(sel)dlId(sel)}
 function quickLog1(wt,rp){sel=null;w=''+f(wt);r=''+rp;sv()}
 function sv(){
   const prevL=prevSets(ex,day);
-  const prev=prevL[0]||firstPrevSet(ex);let a=parseFloat(w.replace(',','.')),b=parseInt(r);
-  if(!(a>0))a=prev?prev.w:0;
-  if(!(b>=1))b=prev?prev.r:10;
+  let a=parseFloat((w||'').replace(',','.')),b=parseInt(r,10);
+  if(!Number.isFinite(a)||a<0)a=0;
+  if(!Number.isFinite(b)||b<0)b=0;
   w=''+f(a);r=''+b;pr=0;
   if(sel){
     const s=S.sets.find(s=>s.id==sel);s.w=a;s.r=b;
@@ -722,7 +730,7 @@ function sessCard(){
     ${statBox(Math.round(v)+' '+S.unit,'Volume')}
   </div>
   ${catPills?`<div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0">${catPills}</div>`:''}
-  <div class=mut style="font-size:13px">About ${n} cat${n==1?'':'s'} worth of weight${top?` · top set: ${esc(top.ex)} ${f(top.w)} ${S.unit} × ${top.r}`:''}${best?' · best session '+Math.round(Math.max(best,v))+' '+S.unit:''}</div>
+  <div class=mut style="font-size:13px">About ${n} cat${n==1?'':'s'} worth of weight${best?' · best session '+Math.round(Math.max(best,v))+' '+S.unit:''}</div>
   <p style="margin:6px 0 0">${say(c,1)}</p>
   <button style="margin-top:8px" onclick="scard()">Share workout</button></div>`;
 }
@@ -810,9 +818,12 @@ function laser(){
 // ============================================================================
 function rtv(){
   const l=S.sets.filter(s=>s.d==day);
-  return `<div class=hd><button onclick="pick=0;R()">‹ Back</button><b>Routines</b><span></span></div>`
-  +`<button class=pri style="width:100%;margin-top:10px" onclick="rnew()">New routine</button>`+(l.length?`<button style="width:100%;margin-top:8px" onclick="rsave()">Save this day as a routine</button>`:'')
-  +(S.routines.map((q,i)=>`<div class=card><b>${esc(q.name)}</b><div class=mut>${q.items.map(x=>esc(x.ex)+' ×'+x.sets.length).join(', ')}</div><div class=seg style="margin-top:8px"><button class=pri onclick="rapp(${i})">Add to ${day}</button><button onclick="rmode=${i};pick=3;R()">Edit</button><button onclick="rdel(${i})">Delete</button></div></div>`).join('')||nap('No routines yet. Create one, or save a logged day.'));
+  return `<div class=hd><button onclick="pick=0;R()">‹ Back</button><b>Routines</b><button class=pri style="padding:7px 12px;font-size:13.5px" onclick="rnew()">+ New</button></div>`
+  +(l.length?`<button style="width:100%;margin-top:10px" onclick="rsave()">Save ${day} as a routine</button>`:'')
+  +(S.routines.map((q,i)=>{
+    const totSets=q.items.reduce((a,x)=>a+x.sets.length,0);
+    return `<div class=card><div class=hd><b>${esc(q.name)}</b><span class=pill>${q.items.length} ex · ${totSets} sets</span></div><div style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0">${q.items.map(x=>`<span class=pill style="background:var(--input);color:var(--fg);border:1px solid var(--line)">${esc(x.ex)} · ${x.sets.length}</span>`).join('')}</div><div class=seg style="margin-top:8px"><button class=pri onclick="rapp(${i})">Add to ${day}</button><button onclick="rmode=${i};pick=3;R()">Edit</button><button style="color:#e5484d" onclick="rdel(${i})">Delete</button></div></div>`;
+  }).join('')||nap('No routines yet. Create one, or save a logged day.'));
 }
 const lastSet=n=>firstPrevSet(n,day)||firstPrevSet(n);
 const lw=n=>{const l=lastSet(n);return l?l.w:0};
@@ -839,8 +850,8 @@ function rdup(i,j){const a=S.routines[rmode].items[i].sets;a.splice(j+1,0,{...a[
 function rev(){
   const q=S.routines[rmode];
   return `<div class=hd><button onclick="pick=2;rmode=-1;R()">‹ Done</button><b>${esc(q.name)}</b><button onclick="rren()">Rename</button></div>
-  <p class=mut>Plan exercises and sets now; 0 fills in the first set of your previous recorded session. Swipe sets ← delete, → duplicate; tap # to move.</p>`
-  +q.items.map((x,i)=>`<div class=card data-k="${i}"><div class=hd><b class=exname>${catIcon(x.ex)}${esc(x.ex)}</b><span><button aria-label="Move up" onclick="rmx(${i},-1)">▲</button> <button aria-label="Move down" onclick="rmx(${i},1)">▼</button> <button onclick="rxd(${i})">Remove</button></span></div>`
+  <div class=card style="margin-top:10px;padding:10px 12px"><div class=mut style="font-size:13px">0 fills from your last recorded session. Tap a set to edit, swipe ← delete / → duplicate, or tap # to reorder.</div></div>`
+  +q.items.map((x,i)=>`<div class=card data-k="${i}"><div class=hd style="margin-bottom:6px"><b class=exname>${catIcon(x.ex)}${esc(x.ex)}</b><span style="display:flex;gap:4px"><button aria-label="Move up" style="padding:6px 9px" onclick="rmx(${i},-1)">▲</button><button aria-label="Move down" style="padding:6px 9px" onclick="rmx(${i},1)">▼</button><button style="padding:6px 9px;color:#e5484d" onclick="rxd(${i})">Remove</button></span></div>`
     +x.sets.map((t,j)=>setRowHtml({
       idx:j,
       label:`${f(t.w)} ${S.unit} × ${t.r}`,
@@ -851,9 +862,9 @@ function rev(){
       onDel:`()=>rsd(${i},${j})`,
       onDup:`()=>rdup(${i},${j})`,
       stopProp:true,
-      extraBtns:`<button onclick="event.stopPropagation();rse(${i},${j})">Edit</button><button onclick="event.stopPropagation();rsd(${i},${j})">✕</button>`
+      extraBtns:`<button style="padding:6px 10px;font-size:13px" onclick="event.stopPropagation();rse(${i},${j})">Edit</button><button style="padding:6px 10px;font-size:13px;color:#e5484d" onclick="event.stopPropagation();rsd(${i},${j})">✕</button>`
     })).join('')
-    +`<button style="margin-top:8px" onclick="rsa(${i})">+ Add set</button></div>`).join('')
+    +`<button style="width:100%;margin-top:8px" onclick="rsa(${i})">+ Add set</button></div>`).join('')
   +`<button class=pri style="width:100%" onclick="pq='';pick=1;R()">+ Add exercise</button>`;
 }
 function radd(n){const l=lastSet(n);S.routines[rmode].items.push({ex:n,sets:[l?{w:l.w,r:l.r}:{w:0,r:0}]});put();pick=3;R()}
@@ -924,12 +935,12 @@ function tick(){
     const l=Math.ceil(trem/1e3);
     e.dataset.on='';
     e.style.display='flex';
-    e.innerHTML=`<span style="opacity:.85;font-size:12px">Paused</span><b>${Math.floor(l/60)}:${String(l%60).padStart(2,'0')}</b><button onclick="toggleTimer()">Resume</button><button onclick="stopTimer()">Skip</button><button class=lzbtn aria-label="Play laser game" title="Play laser" onclick="laser()"><span class=lzdot></span></button>`;
+    e.innerHTML=`<span class=rtlbl>Nap time · Paused</span><b>${Math.floor(l/60)}:${String(l%60).padStart(2,'0')}</b><button onclick="toggleTimer()">Resume</button><button onclick="stopTimer()">Skip</button><button class=lzbtn aria-label="Play laser game" title="Play laser" onclick="laser()"><span class=lzdot></span></button>`;
     return;
   }
   const l=Math.ceil((te-Date.now())/1e3);
   if(!te||l<=0){const fin=te&&l<=0;te=0;e.style.display='none';e.dataset.on='';if(fin){beep();navigator.vibrate&&navigator.vibrate([300,120,300])}return}
-  if(!e.dataset.on){e.dataset.on=1;e.style.display='flex';e.innerHTML='<b></b><button aria-label="Minus 15 seconds" onclick="adjTimer(-15)">-15</button><button aria-label="Plus 15 seconds" onclick="adjTimer(15)">+15</button><button onclick="toggleTimer()">Pause</button><button onclick="stopTimer()">Skip</button><button class=lzbtn aria-label="Play laser game" title="Play laser" onclick="laser()"><span class=lzdot></span></button>'}
+  if(!e.dataset.on){e.dataset.on=1;e.style.display='flex';e.innerHTML='<span class=rtlbl>Nap time</span><b></b><button aria-label="Minus 15 seconds" onclick="adjTimer(-15)">-15</button><button aria-label="Plus 15 seconds" onclick="adjTimer(15)">+15</button><button onclick="toggleTimer()">Pause</button><button onclick="stopTimer()">Skip</button><button class=lzbtn aria-label="Play laser game" title="Play laser" onclick="laser()"><span class=lzdot></span></button>'}
   e.querySelector('b').textContent=Math.floor(l/60)+':'+String(l%60).padStart(2,'0');
 }
 setInterval(()=>te&&tick(),500);
