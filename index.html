@@ -57,6 +57,14 @@ summary{padding:6px 0;cursor:pointer}
 .qlog{padding:4px 9px;font-size:12.5px;border-radius:9px;font-weight:700}
 .bar-row{margin:7px 0}.bar-tr{height:8px;border-radius:999px;background:var(--input);overflow:hidden;border:1px solid var(--line)}.bar-fl{height:100%;background:var(--acc);border-radius:999px}
 .ms-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:8px}.ms-tile{background:var(--input);border:1px solid var(--line);border-radius:12px;padding:8px 10px;font-size:12.5px}.ms-tile.done{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 10%,var(--input))}
+.hm-grid{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,11px);gap:3px;overflow-x:auto;padding:6px 2px}
+.hm-c{width:11px;height:11px;border-radius:3px;background:var(--input);border:1px solid color-mix(in srgb,var(--line) 75%,transparent);padding:0}
+.hm-c.l1{background:color-mix(in srgb,var(--acc) 28%,var(--input));border-color:color-mix(in srgb,var(--acc) 40%,transparent)}
+.hm-c.l2{background:color-mix(in srgb,var(--acc) 55%,var(--input));border-color:color-mix(in srgb,var(--acc) 65%,transparent)}
+.hm-c.l3{background:var(--acc);border-color:var(--acc)}
+.hm-c.on{outline:2px solid var(--fg);outline-offset:-1px}
+.sck{width:24px;height:24px;padding:0;border-radius:7px;display:inline-grid;place-items:center;flex:none;font-size:13px;background:var(--input);color:var(--mut);border:1px solid var(--line)}
+.sck.on{background:var(--acc);color:var(--on,#fff);border-color:var(--acc)}
 :root[data-t=blue]{--bg:#f3f8ff;--fg:#12263f;--mut:#5b7799;--card:#e3eefc;--acc:#1f6feb;--acc-strong:#1558c0;--line:#c5dbf7;--input:#fbfdff;--on:#fff;color-scheme:light}
 @media(prefers-color-scheme:dark){:root[data-t=blue]{--bg:#0d1117;--fg:#e6eef8;--mut:#8fa8c4;--card:#172230;--acc:#4c9aff;--acc-strong:#79b4ff;--line:#27405c;--input:#111b27;--on:#04152b;color-scheme:dark}}
 :root[data-t=lavender]{--bg:#f7f3ff;--fg:#2c1f4a;--mut:#7a68a3;--card:#ece4fb;--acc:#7c4dff;--acc-strong:#5f35d6;--line:#d9cbf6;--input:#fcfaff;--on:#fff;color-scheme:light}
@@ -86,6 +94,7 @@ const D=s=>new Date(s+'T00:00'),f=n=>+(+n).toFixed(2),A=s=>encodeURIComponent(s)
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const uid=()=>crypto?.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const APP_VER='v2.1.0';
 
 const DEFAULT_CATS={
   Shoulders:['Barbell Overhead Press','Dumbbell Shoulder Press','Lateral Raise','Face Pull'],
@@ -108,7 +117,7 @@ function migrateState(raw){
     d:String(x.d).slice(0,10),
     ex:String(x.ex),
     w:+x.w||0,
-    r:Math.max(1,Math.round(+x.r||1)),
+    r:Math.max(0,Math.round(+x.r||0)),
     t:+x.t||Date.now()+i,
     ...(x.wu?{wu:1}:{}),
     ...(x.rpe?{rpe:+x.rpe}:{})
@@ -122,11 +131,24 @@ function migrateState(raw){
   s.vdays=Array.isArray(s.vdays)?s.vdays:[];
   s.cat=Object.assign({name:'Whiskers',coat:'#f2a65a',acc:'',pers:'',pose:'auto',quiet:0},s.cat||{});
   s.done=(s.done&&typeof s.done=='object')?s.done:{};
+  s.doneSets=(s.doneSets&&typeof s.doneSets=='object')?s.doneSets:{};
   return s;
 }
 
 let S=migrateState(JSON.parse(localStorage.liftlog||'null'));
-const put=()=>{S.v=2;localStorage.liftlog=JSON.stringify(S)};
+let saveWarned=0;
+function put(){
+  S.v=2;
+  try{
+    localStorage.liftlog=JSON.stringify(S);
+    saveWarned=0;
+  }catch(e){
+    if(!saveWarned){
+      saveWarned=1;
+      alert('Could not save changes to browser storage (it may be full or blocked). Export a backup so you do not lose work.');
+    }
+  }
+}
 function normState(){S=migrateState(S);document.documentElement.dataset.t=S.theme||'pink'}
 document.documentElement.dataset.t=S.theme||'pink';
 
@@ -345,9 +367,10 @@ function swWrap(inner,delLbl,dupLbl,opts={}){
   return `<div class=sw-w${st} ${ts} ${tm} ${te}>${dupLbl?`<div class="sw-bg sw-r"><span>⎘ ${dupLbl}</span></div>`:''}${delLbl?`<div class="sw-bg sw-l"><span>${delLbl} 🗑️</span></div>`:''}${inner}</div>`;
 }
 function setRowHtml(opts){
-  const {idx,label,badge='',active=false,onTap,onNum,onHold,onDel,onDup,stopProp=false,extraBtns='',pad=''} = opts;
+  const {idx,label,badge='',active=false,checked=false,onCheck='',onTap,onNum,onHold,onDel,onDup,stopProp=false,extraBtns='',pad=''} = opts;
   const sp=stopProp?'event.stopPropagation();':'';
-  const card=`<div class="row card" style="${pad?'padding:'+pad+';':''}${active?'outline:2px solid var(--acc);':''}" onclick="if(!mv)${onTap}"><span class=snum title="Tap or hold to move set" onclick="${sp}${onNum}">${idx+1}</span><span>${label}</span>${extraBtns||`<span>${badge}</span>`}</div>`;
+  const ckBtn=onCheck?`<button type=button class="sck ${checked?'on':''}" aria-pressed="${checked}" aria-label="Set ${idx+1} complete" onclick="event.stopPropagation();${onCheck}">${checked?'✓':''}</button>`:'';
+  const card=`<div class="row card" style="${pad?'padding:'+pad+';':''}${active?'outline:2px solid var(--acc);':''}${checked?'opacity:.76;':''}" onclick="if(!mv)${onTap}">${ckBtn}<span class=snum title="Tap or hold to move set" onclick="${sp}${onNum}">${idx+1}</span><span style="${checked?'text-decoration:line-through':''}">${label}</span>${extraBtns||`<span>${badge}</span>`}</div>`;
   const ts=`ontouchstart="${sp}sws(event,${onHold})"`;
   const tm=`ontouchmove="${sp}swm(event,${onDup?1:0})"`;
   const te=`ontouchend="${sp}swn(event,${onDel},${onDup||'null'})"`;
@@ -416,19 +439,20 @@ function wk(){
   const names=Object.keys(g);
   return homeCard()+`<div class=hd><button aria-label="Previous day" onclick="go(-1)">‹</button><input aria-label="Workout date" type=date value="${day}" onchange="day=this.value||day;R()" style="text-align:center"><button aria-label="Next day" onclick="go(1)">›</button></div><div class=mut style="text-align:center;font-size:13px;margin-top:4px">${dlabel()}</div><div class=seg style="margin-top:10px"><button onclick="pick=2;R()">Routines</button><button onclick="pick=4;R()">Copy day</button>${names.length>1?`<button class="${rord?'on':''}" onclick="rord=!rord;R()">${rord?'Done reordering':'Reorder'}</button>`:''}</div>`
   +(names.map((e,k)=>{
-    const p=PR(e),done=!!(S.done&&S.done[day]&&S.done[day][e]);
-    const card=`<div class=card data-k="${k}" style="${done?'opacity:.72;':''}" onclick="if(!mv&&!rord)op(U('${A(e)}'))"><div class=ttl><button type=button aria-pressed="${done}" aria-label="Mark ${esc(e)} ${done?'incomplete':'complete'}" onclick="event.stopPropagation();togDone(U('${A(e)}'))" style="width:28px;height:28px;padding:0;border-radius:8px;display:inline-grid;place-items:center;flex:none;background:${done?'var(--acc)':'var(--input)'};color:${done?'var(--on,#fff)':'var(--mut)'};border:1px solid ${done?'var(--acc)':'var(--line)'}">${done?'✓':''}</button><b class=exname style="${done?'text-decoration:line-through;opacity:.85':''}">${catIcon(e)}${esc(e)}</b><span class=mut style="font-size:13px">${esc(catOf(e))}</span>${rord?`<span><button aria-label="Move up" onclick="event.stopPropagation();mvx(${k},-1)">▲</button> <button aria-label="Move down" onclick="event.stopPropagation();mvx(${k},1)">▼</button></span>`:`<button class=qlog title="Log another set" onclick="event.stopPropagation();qlog(U('${A(e)}'))">+1 set</button>`}</div>${S.notes&&S.notes[e]?`<div class=mut style="font-size:13px">${esc(S.notes[e])}</div>`:''}${paws(g[e].filter(x=>!x.wu).length)}`
-    +g[e].map((s,i)=>`<div class=row><span class=mut>${i+1}</span><span>${f(s.w)} ${S.unit} × ${s.r}</span><span>${p.has(s.id)?pawSvg(18):''}</span></div>`).join('')+'</div>';
+    const p=PR(e),doneMap=(S.doneSets&&S.doneSets[day])||{};
+    const allDone=g[e].length>0&&g[e].every(s=>!!doneMap[s.id]);
+    const card=`<div class=card data-k="${k}" style="${allDone?'opacity:.8;':''}" onclick="if(!mv&&!rord)op(U('${A(e)}'))"><div class=ttl><b class=exname>${catIcon(e)}${esc(e)}</b><span class=mut style="font-size:13px">${esc(catOf(e))}</span>${rord?`<span><button aria-label="Move up" onclick="event.stopPropagation();mvx(${k},-1)">▲</button> <button aria-label="Move down" onclick="event.stopPropagation();mvx(${k},1)">▼</button></span>`:`<button class=qlog title="Log another set" onclick="event.stopPropagation();qlog(U('${A(e)}'))">+1 set</button>`}</div>${S.notes&&S.notes[e]?`<div class=mut style="font-size:13px">${esc(S.notes[e])}</div>`:''}${paws(g[e].filter(x=>!x.wu).length)}`
+    +g[e].map((s,i)=>{const ck=!!doneMap[s.id];return `<div class=row style="${ck?'opacity:.72':''}"><button type=button class="sck ${ck?'on':''}" aria-pressed="${ck}" aria-label="Set ${i+1} complete" onclick="event.stopPropagation();togSetDone('${s.id}')">${ck?'✓':''}</button><span class=mut>${i+1}</span><span style="${ck?'text-decoration:line-through':''}">${f(s.w)} ${S.unit} × ${s.r}</span><span>${p.has(s.id)?pawSvg(18):''}</span></div>`}).join('')+'</div>';
     return swWrap(card,'Remove','',{ts:'ontouchstart="sws(event)"',tm:'ontouchmove="swm(event,0)"',te:`ontouchend="swn(event,()=>dx(U('${A(e)}')))"`});
   }).join('')
   ||'<div class=mut style="text-align:center;margin-top:40px">'+CAT+'<p>No workout logged. The cat is napping.<br>Tap + to add an exercise.</p></div>')
   +sessCard()+'<button class=fab aria-label="Add exercise" onclick="rmode=-1;pq=\'\';pick=1;R()">+</button>';
 }
-function togDone(e){
-  S.done=S.done||{};S.done[day]=S.done[day]||{};
-  S.done[day][e]=S.done[day][e]?0:1;
-  if(!S.done[day][e])delete S.done[day][e];
-  if(!Object.keys(S.done[day]).length)delete S.done[day];
+function togSetDone(id){
+  S.doneSets=S.doneSets||{};S.doneSets[day]=S.doneSets[day]||{};
+  if(S.doneSets[day][id])delete S.doneSets[day][id];
+  else S.doneSets[day][id]=1;
+  if(!Object.keys(S.doneSets[day]).length)delete S.doneSets[day];
   put();R();
 }
 function mvx(k,d){
@@ -460,7 +484,7 @@ function pkList(){
     const exact=cats.some(c=>S.cats[c].some(e=>e.toLowerCase()==q));
     const createBar=!exact&&cats.length?`<div class="card pk-new"><select id=pkcat aria-label="Category">${cats.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('')}</select><button class=pri onclick="neInline()">+ Create “${esc(raw)}”</button></div>`:'';
     return (hits.length
-      ?hits.map(([e,c])=>`<div class="row card" onclick="pe(U('${A(e)}'))"><span class=exname>${catIcon(e)}${esc(e)}</span><span class=mut style="font-size:13px">${esc(c)}</span><span aria-label="Delete exercise" onclick="event.stopPropagation();xl(U('${A(e)}'))" style="padding:4px 8px">🗑️</span></div>`).join('')
+      ?hits.map(([e,c])=>`<div class="row card" onclick="pe(U('${A(e)}'))"><span class=exname>${catIcon(e)}${esc(e)}</span><span class=mut style="font-size:13px">${esc(c)}</span><button type=button aria-label="Rename exercise" onclick="event.stopPropagation();renEx(U('${A(e)}'))" style="padding:4px 8px;font-size:12px">Rename</button><span aria-label="Delete exercise" onclick="event.stopPropagation();xl(U('${A(e)}'))" style="padding:4px 8px">🗑️</span></div>`).join('')
       :nap('No matching exercises.'))+createBar;
   }
   const rec=[];
@@ -469,13 +493,35 @@ function pkList(){
     +rec.map(e=>`<div class=row onclick="pe(U('${A(e)}'))"><span class=exname>${catIcon(e)}${esc(e)}</span><span class=mut style="font-size:13px">${esc(catOf(e))}</span></div>`).join('')
     +`</details>`:'';
   return recHtml+Object.keys(S.cats).map(c=>`<details class=card><summary><b>${esc(c)}</b></summary>`
-    +S.cats[c].map(e=>`<div class=row onclick="pe(U('${A(e)}'))"><span class=exname>${catIcon(e)}${esc(e)}</span><span></span><span aria-label="Delete exercise" onclick="event.stopPropagation();xl(U('${A(e)}'))" style="padding:4px 8px">🗑️</span></div>`).join('')
+    +S.cats[c].map(e=>`<div class=row onclick="pe(U('${A(e)}'))"><span class=exname>${catIcon(e)}${esc(e)}</span><span></span><button type=button aria-label="Rename exercise" onclick="event.stopPropagation();renEx(U('${A(e)}'))" style="padding:4px 8px;font-size:12px">Rename</button><span aria-label="Delete exercise" onclick="event.stopPropagation();xl(U('${A(e)}'))" style="padding:4px 8px">🗑️</span></div>`).join('')
     +`<button onclick="ne(U('${A(c)}'))">+ New exercise</button></details>`).join('');
 }
 function pk(){
   return `<div class=hd><button onclick="pick=rmode>=0?3:0;R()">‹ Cancel</button><b>Add exercise</b><span></span></div>`
   +`<div class=pk-s><input id=pkq type=search aria-label="Search exercises" placeholder="Search exercise or muscle..." value="${esc(pq)}" oninput="pq=this.value;$('#pkl').innerHTML=pkList();$('#pkc').style.display=pq?'':'none'"><button id=pkc aria-label="Clear search" style="${pq?'':'display:none'}" onclick="pq='';$('#pkq').value='';$('#pkl').innerHTML=pkList();this.style.display='none'">✕</button></div>`
   +`<div id=pkl>${pkList()}</div>`;
+}
+function renEx(oldName){
+  const next=(prompt('Rename exercise',oldName)||'').trim();
+  if(!next||next==oldName)return;
+  const dup=Object.keys(S.cats).some(c=>S.cats[c].some(x=>x!=oldName&&x.toLowerCase()==next.toLowerCase()));
+  if(dup)return alert('An exercise with that name already exists.');
+  Object.keys(S.cats).forEach(c=>{S.cats[c]=S.cats[c].map(x=>x==oldName?next:x)});
+  S.sets.forEach(s=>{if(s.ex==oldName)s.ex=next});
+  S.routines.forEach(q=>q.items.forEach(it=>{if(it.ex==oldName)it.ex=next}));
+  if(S.notes&&S.notes[oldName]!==undefined){S.notes[next]=S.notes[oldName];delete S.notes[oldName]}
+  if(S.rt&&S.rt[oldName]!==undefined){S.rt[next]=S.rt[oldName];delete S.rt[oldName]}
+  Object.keys(S.done||{}).forEach(d=>{if(S.done[d]&&S.done[d][oldName]!==undefined){S.done[d][next]=S.done[d][oldName];delete S.done[d][oldName]}});
+  if(ex==oldName)ex=next;
+  put();R();
+  toast('Renamed "'+oldName+'" to "'+next+'"',()=>{
+    Object.keys(S.cats).forEach(c=>{S.cats[c]=S.cats[c].map(x=>x==next?oldName:x)});
+    S.sets.forEach(s=>{if(s.ex==next)s.ex=oldName});
+    S.routines.forEach(q=>q.items.forEach(it=>{if(it.ex==next)it.ex=oldName}));
+    if(S.notes&&S.notes[next]!==undefined){S.notes[oldName]=S.notes[next];delete S.notes[next]}
+    if(S.rt&&S.rt[next]!==undefined){S.rt[oldName]=S.rt[next];delete S.rt[next]}
+    if(ex==next)ex=oldName;
+  });
 }
 function xl(n){
   const loc=[];Object.keys(S.cats).forEach(c=>{const i=S.cats[c].indexOf(n);if(i>=0)loc.push([c,i])});
@@ -519,17 +565,19 @@ function tr(){
   ${plOpen?`<div style="margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--input);border:1px solid var(--line);font-size:13px"><b>${plateMath(curW)}</b></div>`:''}</div>
   ${pr?'<p>'+pawSvg(18)+' '+say(msg('pr'),1)+'</p>':''}</div>`
   +(l.length?`<div class=mut style="font-size:12px;margin:2px 4px">Tap set # or hold to reorder · swipe ← delete, → duplicate</div>`:'')
-  +l.map((s,i)=>setRowHtml({
+  +l.map((s,i)=>{const ck=!!(S.doneSets&&S.doneSets[day]&&S.doneSets[day][s.id]);return setRowHtml({
     idx:i,
     label:`${f(s.w)} ${S.unit} × ${s.r}`,
     badge:p.has(s.id)?pawSvg(18):'',
     active:sel==s.id,
+    checked:ck,
+    onCheck:`togSetDone('${s.id}')`,
     onTap:`se('${s.id}')`,
     onNum:`mvSet('${s.id}')`,
     onHold:`()=>mvSet('${s.id}')`,
     onDel:`()=>dlId('${s.id}')`,
     onDup:`()=>dupSet('${s.id}')`
-  })).join('')+(l.length?`<button style="width:100%;color:#e5484d;margin-top:6px" onclick="dx(ex,1)">Delete exercise from this day</button>`:'');
+  })}).join('')+(l.length?`<button style="width:100%;color:#e5484d;margin-top:6px" onclick="dx(ex,1)">Delete exercise from this day</button>`:'');
 }
 function mvSet(id){
   const l=S.sets.filter(s=>s.ex==ex&&s.d==day).sort((a,b)=>a.t-b.t);
@@ -560,7 +608,7 @@ function sv(){
   const prevL=prevSets(ex,day);
   let a=parseFloat((w||'').replace(',','.')),b=parseInt(r,10);
   if(!Number.isFinite(a)||a<0)a=0;
-  if(!Number.isFinite(b)||b<0)b=0;
+  if(!Number.isFinite(b)||b<=0){alert('Enter at least 1 rep to save a set.');return}
   w=''+f(a);r=''+b;pr=0;
   if(sel){
     const s=S.sets.find(s=>s.id==sel);s.w=a;s.r=b;
@@ -627,6 +675,21 @@ function gr(){
 // ============================================================================
 // 7. CALENDAR, WEEKLY SUMMARY & MUSCLE BALANCE
 // ============================================================================
+function yearHeatmap(){
+  const counts={};
+  S.sets.forEach(s=>{counts[s.d]=(counts[s.d]||0)+1});
+  const end=new Date();end.setHours(0,0,0,0);
+  const start=new Date(end.getFullYear(),end.getMonth(),end.getDate()-364);
+  start.setDate(start.getDate()-((start.getDay()+6)%7));
+  const cells=[];let activeDays=0;
+  for(let cur=new Date(start);cur<=end;cur.setDate(cur.getDate()+1)){
+    const d=iso(cur),n=counts[d]||0;
+    if(n)activeDays++;
+    const lvl=n>=12?'l3':n>=6?'l2':n>=1?'l1':'';
+    cells.push(`<button type=button class="hm-c ${lvl} ${d==day?'on':''}" title="${d}: ${n} set${n==1?'':'s'}" aria-label="${d}: ${n} sets" onclick="day='${d}';tab='w';R()"></button>`);
+  }
+  return `<div class=card><div class=hd><b>Past year</b><span class=pill>${activeDays} training day${activeDays==1?'':'s'}</span></div><div class=mut style="font-size:12px;margin-top:2px">Tap any day to open its workout</div><div class=hm-grid>${cells.join('')}</div><div class=graph-legend style="margin-top:4px"><span>Less</span><span>More</span></div></div>`;
+}
 function balanceCard(){
   const cut=iso(new Date(Date.now()-14*864e5));
   const counts={};let tot=0;
@@ -642,7 +705,7 @@ function cl(){
   const y=mon.getFullYear(),m=mon.getMonth(),off=(new Date(y,m,1).getDay()+6)%7,n=new Date(y,m+1,0).getDate(),has=new Set(S.sets.map(s=>s.d));
   let c='MTWTFSS'.split('').map(x=>`<span class=mut>${x}</span>`).join('')+'<span></span>'.repeat(off);
   for(let i=1;i<=n;i++){const d=iso(new Date(y,m,i));c+=`<button class="${d==day?'on':''}" onclick="day='${d}';tab='w';R()">${i}<br>${has.has(d)?'•':'&nbsp;'}</button>`}
-  return wkly()+`<div class=card><div class=hd><button aria-label="Previous month" onclick="mon=new Date(${y},${m-1},1);R()">‹</button><b>${mon.toLocaleDateString(undefined,{month:'long',year:'numeric'})}</b><button aria-label="Next month" onclick="mon=new Date(${y},${m+1},1);R()">›</button></div><div class=cal style="margin-top:10px">${c}</div></div>`+balanceCard();
+  return wkly()+`<div class=card><div class=hd><button aria-label="Previous month" onclick="mon=new Date(${y},${m-1},1);R()">‹</button><b>${mon.toLocaleDateString(undefined,{month:'long',year:'numeric'})}</b><button aria-label="Next month" onclick="mon=new Date(${y},${m+1},1);R()">›</button></div><div class=cal style="margin-top:10px">${c}</div></div>`+yearHeatmap()+balanceCard();
 }
 
 function wkly(){
@@ -949,7 +1012,8 @@ function storageKb(){let n=0;for(let i=0;i<localStorage.length;i++){const k=loca
 function st(){
   const o=(a,v)=>a.map(x=>`<option ${x==v?'selected':''}>${x}</option>`).join('');
   const ms=milestones(),unlockedPoses=[['auto','Auto (default)'],['lifter','Lifter'],...ms.filter(x=>x.ok&&x.pose).map(x=>[x.pose,x.pl])];
-  return `<div style="text-align:center">${CAT}</div><h2>Settings</h2><div class=card><b>Your cat</b><div class=mut>${treats()} treats to spend in the café.</div><br>Name<input value="${esc(K().name)}" onchange="S.cat=K();S.cat.name=this.value;put()"><br><br>Look<select onchange="S.cat=K();S.cat.breed=this.value;put();R()">${[...Object.keys(BR),'custom'].map(b=>`<option value="${b}" ${(K().breed||'custom')==b?'selected':''}>${b=='custom'?'Custom colour':BR[b].n}</option>`).join('')}</select>${BR[K().breed]?'':`<br><br>Custom colour<input type=color value="${K().coat}" style="height:44px;padding:2px" onchange="S.cat=K();S.cat.coat=this.value;put();R()">`}<br><br>Pose<select onchange="S.cat=K();S.cat.pose=this.value;put();R()">${unlockedPoses.map(([v,l])=>`<option value="${v}" ${(K().pose||'auto')==v?'selected':''}>${l}</option>`).join('')}</select><br><br>Accessory<select onchange="S.cat=K();S.cat.acc=this.value;put()">${[['','None',0],['bow','Bow tie (café)',5],['glasses','Sunglasses (café)',15],['crown','Crown (café)',30]].map(([v,l])=>`<option value="${v}" ${K().acc==v?'selected':''} ${v&&!(S.own||[]).includes(v)?'disabled':''}>${l}</option>`).join('')}</select><br><br>Personality<select onchange="S.cat=K();S.cat.pers=this.value;put();R()">${[['','Gentle'],['sergeant','Drill sergeant'],['lazy','Lazy'],['nerd','Nerd'],['diva','Diva']].map(([v,l])=>`<option value="${v}" ${(K().pers||'')==v?'selected':''}>${l}</option>`).join('')}</select><br><br>Coach style<select onchange="S.cat=K();S.cat.quiet=this.value=='1'?1:0;put();R()"><option value=0>Chatty (with intros &amp; sign-offs)</option><option value=1 ${K().quiet?'selected':''}>Concise (direct tips only)</option></select><br><br>Cat translator<select onchange="S.meow=this.value=='on';put();R()"><option value=off>Off</option><option value=on ${S.meow?'selected':''}>On (meow + translation)</option></select><p class=mut style="margin:8px 0 0">Seasonal hats appear automatically in October and December.</p></div><div class=card>Theme<select onchange="S.theme=this.value;document.documentElement.dataset.t=this.value;put()">${Object.entries(TH).map(([k,l])=>`<option value="${k}" ${(S.theme||'pink')==k?'selected':''}>${l}</option>`).join('')}</select><br><br>Weight unit<select onchange="setUnit(this.value)">${o(['kg','lb'],S.unit)}</select><br><br>Weight step<select onchange="S.step=+this.value;put()">${o([0.5,1,1.25,2.5,5,10],S.step)}</select><br><br>Rest timer (seconds, 0 = off)<select onchange="S.rest=+this.value;put()">${o([0,30,60,90,120,180,240,300],S.rest)}</select></div>
+  return `<div style="text-align:center">${CAT}</div><div class=hd><h2>Settings</h2><span class=pill>${APP_VER}</span></div><div class=card><b>Your cat</b><div class=mut>${treats()} treats to spend in the café.</div><br>Name<input value="${esc(K().name)}" onchange="S.cat=K();S.cat.name=this.value;put()"><br><br>Look<select onchange="S.cat=K();S.cat.breed=this.value;put();R()">${[...Object.keys(BR),'custom'].map(b=>`<option value="${b}" ${(K().breed||'custom')==b?'selected':''}>${b=='custom'?'Custom colour':BR[b].n}</option>`).join('')}</select>${BR[K().breed]?'':`<br><br>Custom colour<input type=color value="${K().coat}" style="height:44px;padding:2px" onchange="S.cat=K();S.cat.coat=this.value;put();R()">`}<br><br>Pose<select onchange="S.cat=K();S.cat.pose=this.value;put();R()">${unlockedPoses.map(([v,l])=>`<option value="${v}" ${(K().pose||'auto')==v?'selected':''}>${l}</option>`).join('')}</select><br><br>Accessory<select onchange="S.cat=K();S.cat.acc=this.value;put()">${[['','None',0],['bow','Bow tie (café)',5],['glasses','Sunglasses (café)',15],['crown','Crown (café)',30]].map(([v,l])=>`<option value="${v}" ${K().acc==v?'selected':''} ${v&&!(S.own||[]).includes(v)?'disabled':''}>${l}</option>`).join('')}</select><br><br>Personality<select onchange="S.cat=K();S.cat.pers=this.value;put();R()">${[['','Gentle'],['sergeant','Drill sergeant'],['lazy','Lazy'],['nerd','Nerd'],['diva','Diva']].map(([v,l])=>`<option value="${v}" ${(K().pers||'')==v?'selected':''}>${l}</option>`).join('')}</select><br><br>Coach style<select onchange="S.cat=K();S.cat.quiet=this.value=='1'?1:0;put();R()"><option value=0>Chatty (with intros &amp; sign-offs)</option><option value=1 ${K().quiet?'selected':''}>Concise (direct tips only)</option></select><br><br>Cat translator<select onchange="S.meow=this.value=='on';put();R()"><option value=off>Off</option><option value=on ${S.meow?'selected':''}>On (meow + translation)</option></select><p class=mut style="margin:8px 0 0">Seasonal hats appear automatically in October and December.</p></div><div class=card>Theme<select onchange="S.theme=this.value;document.documentElement.dataset.t=this.value;put()">${Object.entries(TH).map(([k,l])=>`<option value="${k}" ${(S.theme||'pink')==k?'selected':''}>${l}</option>`).join('')}</select><br><br>Weight unit<select onchange="setUnit(this.value)">${o(['kg','lb'],S.unit)}</select><br><br>Weight step<select onchange="S.step=+this.value;put()">${o([0.5,1,1.25,2.5,5,10],S.step)}</select><br><br>Rest timer (seconds, 0 = off)<select onchange="S.rest=+this.value;put()">${o([0,30,60,90,120,180,240,300],S.rest)}</select></div>
+  ${(()=>{const last=S.lb||S.lx;const days=last?Math.round((Date.now()-D(last).getTime())/864e5):999;return S.sets.length>=5&&days>=14?`<div class=card style="border-color:var(--acc)"><b>Backup reminder</b><div class=mut style="font-size:13px">${last?'Last backup was '+days+' days ago ('+last+').':'No backup exported yet.'} Export a CSV or full backup to keep your logs safe.</div></div>`:''})()}
   <div class=card><div class=seg><button onclick="exp()">Export CSV</button><button onclick="$('#fi').click()">Import CSV</button></div><div class=seg style="margin-top:8px"><button onclick="bkx()">Save full backup</button><button onclick="$('#fj').click()">Restore backup</button></div><input id=fj type=file accept=".json,application/json" hidden onchange="bki(this.files[0])"><p class=mut style="margin:6px 0 0">${S.lb?'Last full backup: '+S.lb+'. It includes notes, routines, café items and cat settings.':'No full backup yet. It includes notes, routines, café items and cat settings.'}</p>
   <input id=fi type=file accept=".csv,text/csv,text/plain" hidden onchange="imp(this.files[0])"><p class=mut>${S.sets.length} sets logged · Browser storage: ~${storageKb()} KB. Export a backup now and then — data lives only in this browser.${S.lx?' Last export: '+S.lx+'.':' You have not exported yet.'}</p></div><div class=card><b>Automatic backups</b><p class=mut>A snapshot is saved inside the app once a day (last 7 kept). It protects against mistakes such as a bad import, not against the browser clearing its storage, so still export a CSV to Files/iCloud regularly.</p>${Object.keys(localStorage).filter(x=>x.startsWith('liftlog_bk_')).sort().reverse().map(k=>`<div class=row><span>${k.slice(11)}</span><span></span><button onclick="rst('${k}')">Restore</button></div>`).join('')}</div>`;
 }
@@ -985,7 +1049,7 @@ function bki(file){
 function exp(){
   S.lx=iso(new Date());put();const q=s=>/[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;
   const csv='Date,Exercise,Category,Weight ('+(S.unit=='kg'?'kgs':'lbs')+'),Reps,Distance,Distance Unit,Time,Comment\n'
-  +[...S.sets].sort((a,b)=>a.d.localeCompare(b.d)||a.t-b.t).map(s=>[s.d,q(s.ex),q(catOf(s.ex)),s.w,s.r,'','',(s.wu?'warmup':'')+(s.rpe?' rpe:'+s.rpe:''),''].join(',')).join('\n')+'\n';
+  +[...S.sets].sort((a,b)=>a.d.localeCompare(b.d)||a.t-b.t).map(s=>[s.d,q(s.ex),q(catOf(s.ex)),s.w,s.r,'','','',q([(s.wu?'warmup':''),(s.rpe?'rpe:'+s.rpe:'')].filter(Boolean).join(' '))].join(',')).join('\n')+'\n';
   const file=new File([csv],'fitkit.csv',{type:'text/csv'});
   if(navigator.canShare&&navigator.canShare({files:[file]}))navigator.share({files:[file]}).catch(()=>{});
   else{const u=URL.createObjectURL(file),a=document.createElement('a');a.href=u;a.download='fitkit.csv';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
@@ -1005,7 +1069,7 @@ function imp(file){
   if(!file)return;
   file.text().then(t=>{
     const rows=csv(t.replace(/^\uFEFF/,'')),h=(rows.shift()||[]).map(x=>x.trim().toLowerCase()),ix=p=>h.findIndex(x=>x.startsWith(p));
-    const di=ix('date'),ei=ix('exercise'),ci=ix('category'),wi=ix('weight'),ri=ix('reps');
+    const di=ix('date'),ei=ix('exercise'),ci=ix('category'),wi=ix('weight'),ri=ix('reps'),co=ix('comment');
     if([di,ei,wi,ri].includes(-1))return alert('Could not find Date, Exercise, Weight and Reps columns.');
     const detUnit=/lb/.test(h[wi])?'lb':/kg/.test(h[wi])?'kg':S.unit;
     const have={};S.sets.forEach(s=>{const k=s.d+'|'+s.ex+'|'+s.w+'|'+s.r;have[k]=(have[k]||0)+1});
@@ -1017,7 +1081,8 @@ function imp(file){
       const k=x[di]+'|'+e+'|'+wVal+'|'+rVal;
       if(have[k]>0){have[k]--;skipped++;return}
       if(!catOf(e))newExs.add(e);
-      toAdd.push({d:x[di],ex:e,cat:(ci>=0&&x[ci]||'Imported').trim(),w:wVal,r:rVal});
+      const cmt=(co>=0?String(x[co]||''):'');const wu=/\bwarmup\b/i.test(cmt)?1:0;const rm=cmt.match(/\brpe[:\s]*([0-9]+(?:\.[0-9]+)?)\b/i);const rpe=rm?+rm[1]:0;
+      toAdd.push({d:x[di],ex:e,cat:(ci>=0&&x[ci]||'Imported').trim(),w:wVal,r:rVal,wu,rpe});
     });
     if(!toAdd.length)return alert('No new sets found ('+skipped+' duplicate or non-rep rows skipped).');
     if(!confirm(`Import ${toAdd.length} new sets (${detUnit})?\n• ${newExs.size} new exercise(s)\n• ${skipped} duplicate/skipped row(s)`))return;
@@ -1027,7 +1092,7 @@ function imp(file){
       if(!catOf(row.ex)){(S.cats[row.cat]=S.cats[row.cat]||[]).push(row.ex)}
       const ts=Date.parse(row.d+'T00:00:00'),id=uid();
       addedIds.push(id);
-      S.sets.push({id,d:row.d,ex:row.ex,w:row.w,r:row.r,t:(Number.isFinite(ts)?ts:Date.now())+n});
+      S.sets.push({id,d:row.d,ex:row.ex,w:row.w,r:row.r,t:(Number.isFinite(ts)?ts:Date.now())+n,...(row.wu?{wu:1}:{}),...(row.rpe?{rpe:row.rpe}:{})});
     });
     put();R();
     toast(`Imported ${addedIds.length} sets`,()=>{const s=new Set(addedIds);S.sets=S.sets.filter(x=>!s.has(x.id))});
@@ -1045,6 +1110,7 @@ addEventListener('keydown',e=>{
   if(ex!==null){ex=null;R()}
 });
 bk();
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 R();
 </script></body></html>
