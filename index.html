@@ -16,7 +16,7 @@ body{margin:0;font:16px/1.45 -apple-system,system-ui,sans-serif;background:var(-
 .nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);backdrop-filter:blur(12px);z-index:10}
 .nav button{flex:1;background:none;color:var(--mut);border-radius:0;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;padding:8px 0}.nav .on{color:var(--acc-strong);font-weight:700}
 .card{background:var(--card);border:1px solid color-mix(in srgb,var(--line) 75%,transparent);border-radius:16px;padding:12px;margin:10px 0;box-shadow:0 2px 10px #be185d10}
-.row{display:flex;gap:10px;padding:4px 0;align-items:center;font-variant-numeric:tabular-nums}.row span:nth-child(2){flex:1}.row.card{padding:10px 14px}.row button{padding:8px 14px}.row>span:first-child{min-width:22px}
+.row{display:flex;gap:10px;padding:4px 0;align-items:center;font-variant-numeric:tabular-nums}.row span:nth-child(2){flex:1}.row.card{padding:10px 14px}.row button{padding:8px 14px}.row>span:first-child:not(.snum){min-width:20px}
 .hd{display:flex;align-items:center;justify-content:space-between;gap:8px}
 button{font:inherit;color:var(--acc-strong);background:var(--card);border:1px solid transparent;border-radius:12px;padding:10px 14px;cursor:pointer}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid color-mix(in srgb,var(--acc) 42%,transparent);outline-offset:2px}
@@ -51,7 +51,7 @@ summary{padding:6px 0;cursor:pointer}
 .sw-bg.sw-l{background:#e5484d;color:#fff;justify-content:flex-end}
 .sw-bg.sw-r{background:var(--acc);color:var(--on,#fff);justify-content:flex-start}
 .sw-bg.on{opacity:1}
-.snum{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;border-radius:8px;background:color-mix(in srgb,var(--acc) 14%,var(--bg));color:var(--acc-strong);font-weight:700;font-size:13px;cursor:pointer;user-select:none}
+.snum{display:inline-flex;align-items:center;justify-content:center;width:20px;min-width:20px;height:20px;border-radius:6px;background:color-mix(in srgb,var(--acc) 14%,var(--bg));color:var(--acc-strong);font-weight:700;font-size:11.5px;line-height:1;flex:none;cursor:pointer;user-select:none}
 .pk-new{display:flex;gap:8px;align-items:center;margin-top:10px}.pk-new select{width:auto;flex:1}.pk-new button{flex:none}
 .pill{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--acc) 14%,var(--input));color:var(--acc-strong);font-weight:600}
 .qlog{padding:4px 9px;font-size:12.5px;border-radius:9px;font-weight:700}
@@ -358,8 +358,9 @@ function plateMath(wt){
 // ============================================================================
 // 4. STATE, UNDO TOAST, SWIPE HELPERS & NAVIGATION
 // ============================================================================
-let hop=0,RC={},rord=0,rmode=-1,rg=3,bm='bw',bmg=3,te=0,tpaused=0,trem=0,tab='w',day=iso(new Date()),ex=null,pick=0,pq='',sub='t',met='m',sel=null,w='',r='',plOpen=0,mon=new Date(),und=null,unt=0,lastFocus=null;
-function toast(m,fn){clearTimeout(unt);und=fn;const e=$('#ut');e.innerHTML='<span>'+esc(m)+'</span><button onclick="doUndo()">Undo</button>';e.style.display='flex';unt=setTimeout(hideToast,5500)}
+let hop=0,nextExRef=null,RC={},rord=0,rmode=-1,rg=3,bm='bw',bmg=3,te=0,tpaused=0,trem=0,tab='w',day=iso(new Date()),ex=null,pick=0,pq='',sub='t',met='m',sel=null,w='',r='',plOpen=0,mon=new Date(),und=null,unt=0,lastFocus=null;
+function toastAct(m,lbl,fn){clearTimeout(unt);und=fn;const e=$('#ut');e.innerHTML='<span>'+esc(m)+'</span><button onclick="doUndo()">'+esc(lbl)+'</button>';e.style.display='flex';unt=setTimeout(hideToast,6500)}
+function toast(m,fn){toastAct(m,'Undo',fn)}
 function hideToast(){clearTimeout(unt);und=null;const e=$('#ut');if(e)e.style.display='none'}
 function doUndo(){if(!und)return;const fn=und;hideToast();fn();put();R()}
 
@@ -450,12 +451,34 @@ function wk(){
   ||'<div class=mut style="text-align:center;margin-top:40px">'+CAT+'<p>No workout logged. The cat is napping.<br>Tap + to add an exercise.</p></div>')
   +sessCard()+'<button class=fab aria-label="Add exercise" onclick="rmode=-1;pq=\'\';pick=1;R()">+</button>';
 }
+function nextExInDay(curEx){
+  const daySets=S.sets.filter(s=>s.d==day).sort((a,b)=>a.t-b.t);
+  const seen=[];
+  daySets.forEach(s=>{if(!seen.includes(s.ex))seen.push(s.ex)});
+  const i=seen.indexOf(curEx);
+  if(i<0)return null;
+  const dm=(S.doneSets&&S.doneSets[day])||{};
+  const isDone=e=>{const es=daySets.filter(x=>x.ex==e);return es.length>0&&es.every(x=>!!dm[x.id])};
+  for(let k=i+1;k<seen.length;k++){if(!isDone(seen[k]))return seen[k]}
+  return null;
+}
 function togSetDone(id){
   S.doneSets=S.doneSets||{};S.doneSets[day]=S.doneSets[day]||{};
-  if(S.doneSets[day][id])delete S.doneSets[day][id];
+  const wasOn=!!S.doneSets[day][id];
+  if(wasOn)delete S.doneSets[day][id];
   else S.doneSets[day][id]=1;
   if(!Object.keys(S.doneSets[day]).length)delete S.doneSets[day];
   put();R();
+  if(!wasOn){
+    const st=S.sets.find(x=>x.id==id);
+    if(st){
+      const exSets=S.sets.filter(x=>x.d==day&&x.ex==st.ex);
+      const dm=(S.doneSets&&S.doneSets[day])||{};
+      const allDone=exSets.length>0&&exSets.every(x=>!!dm[x.id]);
+      const nxt=allDone?nextExInDay(st.ex):null;
+      if(nxt)toastAct('All '+st.ex+' sets done!','Next: '+nxt,()=>op(nxt));
+    }
+  }
 }
 function mvx(k,d){
   const g={};S.sets.filter(s=>s.d==day).sort((a,b)=>a.t-b.t).forEach(s=>(g[s.ex]=g[s.ex]||[]).push(s));
@@ -545,8 +568,15 @@ function op(e){
   ex=e;pick=0;sub='t';sel=null;pr=0;
   const todayL=S.sets.filter(s=>s.ex==e&&s.d==day).sort((a,b)=>a.t-b.t);
   const prevL=prevSets(e,day);
-  const p=todayL.length?todayL[todayL.length-1]:(prevL[0]||firstPrevSet(e));
-  w=p?''+f(p.w):'';r=p?''+p.r:'';R();
+  if(todayL.length){
+    sel=todayL[0].id;
+    w=''+f(todayL[0].w);
+    r=''+todayL[0].r;
+  }else{
+    const p=prevL[0]||firstPrevSet(e);
+    w=p?''+f(p.w):'';r=p?''+p.r:'';
+  }
+  R();
 }
 
 function xv(){
@@ -579,16 +609,27 @@ function tr(){
     onHold:`()=>mvSet('${s.id}')`,
     onDel:`()=>dlId('${s.id}')`,
     onDup:`()=>dupSet('${s.id}')`
-  })}).join('')+(l.length?`<button style="width:100%;color:#e5484d;margin-top:6px" onclick="dx(ex,1)">Delete exercise from this day</button>`:'');
+  })}).join('')
+  +(()=>{
+    const dm=(S.doneSets&&S.doneSets[day])||{};
+    const allDone=l.length>0&&l.every(x=>!!dm[x.id]);
+    const nxt=allDone?nextExInDay(ex):null;
+    if(!nxt)return '';nextExRef=nxt;return `<div class=card style="display:flex;align-items:center;justify-content:space-between;gap:10px;border-color:var(--acc)"><div><b>All sets complete!</b><div class=mut style="font-size:13px">Up next: ${esc(nxt)}</div></div><button class=pri onclick="nextExRef&&op(nextExRef)">Next exercise ›</button></div>`;
+  })()
+  +(l.length?`<button style="width:100%;color:#e5484d;margin-top:6px" onclick="dx(ex,1)">Delete exercise from this day</button>`:'');
 }
 function mvSet(id){
   const l=S.sets.filter(s=>s.ex==ex&&s.d==day).sort((a,b)=>a.t-b.t);
   if(l.length<2)return;
   const i=l.findIndex(s=>s.id==id);if(i<0)return;
   const j=i>0?i-1:1;
-  const tmp=l[i].t;l[i].t=l[j].t;l[j].t=tmp;
-  if(l[i].t==l[j].t)l[j].t=l[i].t+(j>i?1:-1);
+  const snap=l.map(s=>({id:s.id,t:s.t}));
+  const arr=l.slice();
+  [arr[i],arr[j]]=[arr[j],arr[i]];
+  const base=Math.min(...l.map(s=>s.t));
+  arr.forEach((s,idx)=>s.t=base+idx);
   put();R();
+  toast('Moved set to #'+(j+1),()=>{snap.forEach(o=>{const x=S.sets.find(z=>z.id==o.id);if(x)x.t=o.t})});
 }
 function dupSet(id){
   const s=S.sets.find(x=>x.id==id);if(!s)return;
@@ -597,7 +638,17 @@ function dupSet(id){
 }
 function dlId(id){
   const s=S.sets.find(x=>x.id==id);if(!s)return;
-  S.sets=S.sets.filter(x=>x.id!=id);if(sel==id)sel=null;put();R();
+  const wasSel=(sel==id);
+  S.sets=S.sets.filter(x=>x.id!=id);
+  if(wasSel){
+    sel=null;
+    const remToday=S.sets.filter(x=>x.ex==s.ex&&x.d==day).sort((a,b)=>a.t-b.t);
+    const prevL=prevSets(s.ex,day);
+    const fb=remToday[0]||prevL[0]||firstPrevSet(s.ex);
+    if(fb){sel=remToday[0]?remToday[0].id:null;w=''+f(fb.w);r=''+fb.r}
+    else{w='';r=''}
+  }
+  put();R();
   toast('Deleted set ('+f(s.w)+' '+S.unit+' × '+s.r+')',()=>{S.sets.push(s)});
 }
 function again(){const l=S.sets.filter(s=>s.ex==ex&&s.d==day).sort((a,b)=>a.t-b.t),x=l[l.length-1];if(!x)return;sel=null;w=''+f(x.w);r=''+x.r;sv()}
@@ -906,7 +957,7 @@ function lastCard(){
 }
 function noteCard(){
   const v=(S.rt||{})[ex],nt=(S.notes||{})[ex]||'';
-  return `<details class=card ${nt?'open':''}><summary>Notes &amp; rest timer</summary><textarea rows=2 placeholder="e.g. seat position 4" onchange="S.notes=S.notes||{};S.notes[ex]=this.value;put()">${esc(nt)}</textarea><div class=mut>Rest timer for this exercise</div><select onchange="setrt(this.value)"><option value="">Default (${S.rest?S.rest+' s':'off'})</option>${[0,30,60,90,120,180,240,300].map(x=>`<option value="${x}" ${v===x?'selected':''}>${x?x+' s':'Off'}</option>`).join('')}</select></details>`;
+  return `<details class=card ${nt?'open':''}><summary>Notes &amp; rest timer</summary><textarea rows=2 placeholder="e.g. seat position 4" onchange="S.notes=S.notes||{};S.notes[ex]=this.value;put()">${esc(nt)}</textarea><div class=mut>Rest timer for this exercise</div><select onchange="setrt(this.value)"><option value="">Default (${S.rest?S.rest+' s':'off'})</option>${[0,30,60,90,120,180,240,300].map(x=>`<option value="${x}" ${v!==undefined&&v!==null&&+v===x?'selected':''}>${x?x+' s':'Off'}</option>`).join('')}</select></details>`;
 }
 function setrt(v){S.rt=S.rt||{};if(v==='')delete S.rt[ex];else S.rt[ex]=+v;put()}
 function rmx(i,d){const a=S.routines[rmode].items,j=i+d;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];put();R()}
@@ -1087,8 +1138,10 @@ function imp(file){
       toAdd.push({d:x[di],ex:e,cat:(ci>=0&&x[ci]||'Imported').trim(),w:wVal,r:rVal,wu,rpe});
     });
     if(!toAdd.length)return alert('No new sets found ('+skipped+' duplicate or non-rep rows skipped).');
-    if(!confirm(`Import ${toAdd.length} new sets (${detUnit})?\n• ${newExs.size} new exercise(s)\n• ${skipped} duplicate/skipped row(s)`))return;
-    S.unit=detUnit;
+    const unitMismatch=detUnit!=S.unit&&S.sets.length>0;
+    if(!confirm(`Import ${toAdd.length} new sets (${detUnit})?\n• ${newExs.size} new exercise(s)\n• ${skipped} duplicate/skipped row(s)`+(unitMismatch?`\n• Switch app unit from ${S.unit} to ${detUnit}`:'')))return;
+    if(unitMismatch){if(confirm(`Switch app weight unit from ${S.unit} to ${detUnit}? (Cancel to keep ${S.unit})`))S.unit=detUnit;}
+    else S.unit=detUnit;
     const addedIds=[];
     toAdd.forEach((row,n)=>{
       if(!catOf(row.ex)){(S.cats[row.cat]=S.cats[row.cat]||[]).push(row.ex)}
