@@ -51,7 +51,7 @@ summary{padding:6px 0;cursor:pointer}
 .sw-bg.sw-l{background:#e5484d;color:#fff;justify-content:flex-end}
 .sw-bg.sw-r{background:var(--acc);color:var(--on,#fff);justify-content:flex-start}
 .sw-bg.on{opacity:1}
-.snum{display:inline-flex;align-items:center;justify-content:center;width:20px;min-width:20px;height:20px;border-radius:6px;background:color-mix(in srgb,var(--acc) 14%,var(--bg));color:var(--acc-strong);font-weight:700;font-size:11.5px;line-height:1;flex:none;cursor:pointer;user-select:none}
+.snum{display:inline-flex;align-items:center;justify-content:center;width:16px;min-width:16px;height:16px;border-radius:5px;background:color-mix(in srgb,var(--acc) 14%,var(--bg));color:var(--acc-strong);font-weight:700;font-size:10px;line-height:1;flex:none;cursor:pointer;user-select:none}
 .pk-new{display:flex;gap:8px;align-items:center;margin-top:10px}.pk-new select{width:auto;flex:1}.pk-new button{flex:none}
 .pill{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--acc) 14%,var(--input));color:var(--acc-strong);font-weight:600}
 .qlog{padding:4px 9px;font-size:12.5px;border-radius:9px;font-weight:700}
@@ -128,6 +128,7 @@ function migrateState(raw){
   s.body=Array.isArray(s.body)?s.body:[];
   s.notes=(s.notes&&typeof s.notes=='object')?s.notes:{};
   s.rt=(s.rt&&typeof s.rt=='object')?s.rt:{};
+  s.st=(s.st&&typeof s.st=='object')?s.st:{};
   s.own=Array.isArray(s.own)?s.own:[];
   s.vdays=Array.isArray(s.vdays)?s.vdays:[];
   s.cat=Object.assign({name:'Whiskers',coat:'#f2a65a',acc:'',pers:'',pose:'auto',quiet:0},s.cat||{});
@@ -346,19 +347,10 @@ function coach(){
   return msg('tip');
 }
 
-function plateMath(wt){
-  const bar=S.unit=='kg'?20:45;
-  const pls=S.unit=='kg'?[20,15,10,5,2.5,1.25]:[45,35,25,10,5,2.5];
-  if(!(wt>bar))return `Bar only (${bar} ${S.unit})`;
-  let rem=(wt-bar)/2;const out=[];
-  pls.forEach(p=>{const n=Math.floor((rem+1e-6)/p);if(n){out.push(n+'×'+p);rem=+(rem-n*p).toFixed(3)}});
-  return `Each side (${bar}${S.unit} bar): `+(out.length?out.join(' + '):'0')+(rem>0.01?` (+${f(rem)} rem)`:'');
-}
-
 // ============================================================================
 // 4. STATE, UNDO TOAST, SWIPE HELPERS & NAVIGATION
 // ============================================================================
-let hop=0,nextExRef=null,RC={},rord=0,rmode=-1,rg=3,bm='bw',bmg=3,te=0,tpaused=0,trem=0,tab='w',day=iso(new Date()),ex=null,pick=0,pq='',sub='t',met='m',sel=null,w='',r='',plOpen=0,mon=new Date(),und=null,unt=0,lastFocus=null;
+let hop=0,nextExRef=null,RC={},rord=0,rmode=-1,rg=3,bm='bw',bmg=3,te=0,tpaused=0,trem=0,tab='w',day=iso(new Date()),ex=null,pick=0,pq='',sub='t',met='m',sel=null,w='',r='',mon=new Date(),und=null,unt=0,lastFocus=null;
 function toastAct(m,lbl,fn){clearTimeout(unt);und=fn;const e=$('#ut');e.innerHTML='<span>'+esc(m)+'</span><button onclick="doUndo()">'+esc(lbl)+'</button>';e.style.display='flex';unt=setTimeout(hideToast,6500)}
 function toast(m,fn){toastAct(m,'Undo',fn)}
 function hideToast(){clearTimeout(unt);und=null;const e=$('#ut');if(e)e.style.display='none'}
@@ -459,7 +451,10 @@ function nextExInDay(curEx){
   if(i<0)return null;
   const dm=(S.doneSets&&S.doneSets[day])||{};
   const isDone=e=>{const es=daySets.filter(x=>x.ex==e);return es.length>0&&es.every(x=>!!dm[x.id])};
-  for(let k=i+1;k<seen.length;k++){if(!isDone(seen[k]))return seen[k]}
+  for(let step=1;step<seen.length;step++){
+    const cand=seen[(i+step)%seen.length];
+    if(!isDone(cand))return cand;
+  }
   return null;
 }
 function togSetDone(id){
@@ -536,6 +531,7 @@ function renEx(oldName){
   S.routines.forEach(q=>q.items.forEach(it=>{if(it.ex==oldName)it.ex=next}));
   if(S.notes&&S.notes[oldName]!==undefined){S.notes[next]=S.notes[oldName];delete S.notes[oldName]}
   if(S.rt&&S.rt[oldName]!==undefined){S.rt[next]=S.rt[oldName];delete S.rt[oldName]}
+  if(S.st&&S.st[oldName]!==undefined){S.st[next]=S.st[oldName];delete S.st[oldName]}
   Object.keys(S.done||{}).forEach(d=>{if(S.done[d]&&S.done[d][oldName]!==undefined){S.done[d][next]=S.done[d][oldName];delete S.done[d][oldName]}});
   if(ex==oldName)ex=next;
   put();R();
@@ -545,6 +541,7 @@ function renEx(oldName){
     S.routines.forEach(q=>q.items.forEach(it=>{if(it.ex==next)it.ex=oldName}));
     if(S.notes&&S.notes[next]!==undefined){S.notes[oldName]=S.notes[next];delete S.notes[next]}
     if(S.rt&&S.rt[next]!==undefined){S.rt[oldName]=S.rt[next];delete S.rt[next]}
+    if(S.st&&S.st[next]!==undefined){S.st[oldName]=S.st[next];delete S.st[next]}
     if(ex==next)ex=oldName;
   });
 }
@@ -589,12 +586,9 @@ function xv(){
 function tr(){
   const l=S.sets.filter(s=>s.ex==ex&&s.d==day).sort((a,b)=>a.t-b.t),p=PR(ex);
   const fld=(k,n,v)=>`<div class=mut>${n}</div><div class=st><button aria-label="Decrease ${n}" onclick="adj('${k}',-1)">−</button><input aria-label="${n}" inputmode=decimal value="${v}" onfocus="this.select()" oninput="${k}=this.value"><button aria-label="Increase ${n}" onclick="adj('${k}',1)">+</button></div>`;
-  const curW=parseFloat((w||'').replace(',','.'))||0;
   return lastCard()+noteCard()+`<div class=card>${fld('w','Weight ('+S.unit+')',w)}${fld('r','Reps',r)}
-  <div class=seg><button class=pri onclick="sv()">${sel?'Update':'Save'}</button>${sel?'<button onclick="dl()">Delete</button>':''}<button onclick="cr()">Clear</button></div>
+  <div class=seg><button class=pri onclick="sv()">${sel?'Update':'Save'}</button>${sel?'<button onclick="dl()">Delete</button>':''}</div>
   ${!sel&&l.length?`<button style="width:100%;margin-top:8px" onclick="again()">Same again · ${f(l[l.length-1].w)} ${S.unit} × ${l[l.length-1].r}</button>`:''}
-  <div style="margin-top:8px"><button style="width:100%;font-size:13px" onclick="plOpen=!plOpen;R()">${plOpen?'▾ Hide':'▸'} Plate math</button>
-  ${plOpen?`<div style="margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--input);border:1px solid var(--line);font-size:13px"><b>${plateMath(curW)}</b></div>`:''}</div>
   ${pr?'<p>'+pawSvg(18)+' '+say(msg('pr'),1)+'</p>':''}</div>`
   +(l.length?`<div class=mut style="font-size:12px;margin:2px 4px">Tap set # or hold to reorder · swipe ← delete, → duplicate</div>`:'')
   +l.map((s,i)=>{const ck=!!(S.doneSets&&S.doneSets[day]&&S.doneSets[day][s.id]);return setRowHtml({
@@ -652,9 +646,9 @@ function dlId(id){
   toast('Deleted set ('+f(s.w)+' '+S.unit+' × '+s.r+')',()=>{S.sets.push(s)});
 }
 function again(){const l=S.sets.filter(s=>s.ex==ex&&s.d==day).sort((a,b)=>a.t-b.t),x=l[l.length-1];if(!x)return;sel=null;w=''+f(x.w);r=''+x.r;sv()}
-function adj(k,sg){const cur=parseFloat((k=='w'?w:r).replace(',','.'))||0,v=Math.max(0,cur+sg*(k=='w'?S.step:1));if(k=='w')w=''+f(v);else r=''+v;R()}
+const exStep=e=>((S.st||{})[e]>0?+(S.st||{})[e]:S.step);
+function adj(k,sg){const cur=parseFloat((k=='w'?w:r).replace(',','.'))||0,v=Math.max(0,cur+sg*(k=='w'?exStep(ex):1));if(k=='w')w=''+f(v);else r=''+v;R()}
 function se(id){sel=id;const s=S.sets.find(s=>s.id==id);w=''+f(s.w);r=''+s.r;pr=0;R()}
-function cr(){sel=null;w='';r='';pr=0;R()}
 function dl(){if(sel)dlId(sel)}
 function quickLog1(wt,rp){sel=null;w=''+f(wt);r=''+rp;sv()}
 function sv(){
@@ -956,10 +950,11 @@ function lastCard(){
   return `<div class=card><div class=ttl><span class=mut style="font-size:13px">Last time · ${D(d).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'})} (${n} day${n==1?'':'s'} ago)</span>${!todayHas&&first?`<button class=qlog onclick="quickLog1(${first.w},${first.r})">Log set 1 · ${f(first.w)} ${S.unit} × ${first.r}</button>`:''}</div><div style="margin-top:2px"><b>${g.map(x=>f(x.w)+' '+S.unit+' × '+x.r.join(', ')).join(' · ')}</b></div>${b?`<div class=mut style="font-size:13px;margin-top:2px">Best so far: ${f(b.w)} ${S.unit} × ${b.r}</div>`:''}</div>`;
 }
 function noteCard(){
-  const v=(S.rt||{})[ex],nt=(S.notes||{})[ex]||'';
-  return `<details class=card ${nt?'open':''}><summary>Notes &amp; rest timer</summary><textarea rows=2 placeholder="e.g. seat position 4" onchange="S.notes=S.notes||{};S.notes[ex]=this.value;put()">${esc(nt)}</textarea><div class=mut>Rest timer for this exercise</div><select onchange="setrt(this.value)"><option value="">Default (${S.rest?S.rest+' s':'off'})</option>${[0,30,60,90,120,180,240,300].map(x=>`<option value="${x}" ${v!==undefined&&v!==null&&+v===x?'selected':''}>${x?x+' s':'Off'}</option>`).join('')}</select></details>`;
+  const v=(S.rt||{})[ex],st=(S.st||{})[ex],nt=(S.notes||{})[ex]||'';
+  return `<details class=card ${nt?'open':''}><summary>Notes &amp; exercise settings</summary><textarea rows=2 placeholder="e.g. seat position 4" onchange="S.notes=S.notes||{};S.notes[ex]=this.value;put()">${esc(nt)}</textarea><div class=mut>Rest timer</div><select onchange="setrt(this.value)"><option value="">Default (${S.rest?S.rest+' s':'off'})</option>${[0,30,60,90,120,180,240,300].map(x=>`<option value="${x}" ${v!==undefined&&v!==null&&+v===x?'selected':''}>${x?x+' s':'Off'}</option>`).join('')}</select><div class=mut style="margin-top:8px">Weight jump (+ / −)</div><select onchange="setst(this.value)"><option value="">Default (${S.step} ${S.unit})</option>${[0.25,0.5,1,1.25,2,2.5,5,10].map(x=>`<option value="${x}" ${st!==undefined&&st!==null&&+st===x?'selected':''}>${x} ${S.unit}</option>`).join('')}</select></details>`;
 }
 function setrt(v){S.rt=S.rt||{};if(v==='')delete S.rt[ex];else S.rt[ex]=+v;put()}
+function setst(v){S.st=S.st||{};if(v==='')delete S.st[ex];else S.st[ex]=+v;put()}
 function rmx(i,d){const a=S.routines[rmode].items,j=i+d;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];put();R()}
 function rms(i,j){const a=S.routines[rmode].items[i].sets;if(a.length<2)return;const k=j>0?j-1:1;[a[j],a[k]]=[a[k],a[j]];put();R()}
 function rdup(i,j){const a=S.routines[rmode].items[i].sets;a.splice(j+1,0,{...a[j]});put();R()}
